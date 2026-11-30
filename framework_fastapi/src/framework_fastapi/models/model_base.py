@@ -38,6 +38,7 @@ class ModelBase(LoggerMixin):
         with self._lock:
             if self._engine is not None:
                 self._engine.dispose()
+                self._logger.debug("Disposed database engine")
             self._engine = None
             self._fnc_session_factory = None
 
@@ -53,6 +54,10 @@ class ModelBase(LoggerMixin):
 
             self._engine = self._fnc_engine_factory()
             self._fnc_session_factory = sessionmaker(bind=self._engine)
+            # The URL is never logged because it can carry credentials.
+            self._logger.debug(
+                "Created database engine dialect=%s", self._engine.dialect.name
+            )
             return self._fnc_session_factory
 
     # endregion Internal Methods

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from inspect import signature
 from math import isfinite
+from time import monotonic
 from typing import Any
 
 from sqlalchemy import Float, Integer, Numeric, Select, String, literal, select
@@ -72,7 +73,20 @@ class RepositoryBase[TEntity: EntityBase](LoggerMixin):
             _stmt = _stmt.order_by(*lst_col_order)
         if int_limit is not None:
             _stmt = _stmt.limit(int_limit)
-        return list(self._sqls.scalars(_stmt).unique().all())
+        # Elapsed time includes any autoflush the query triggers. Condition
+        # values are not logged because they may hold sensitive lookups.
+        _flt_started_at: float = monotonic()
+        _lst_ent_entities: list[TEntity] = list(
+            self._sqls.scalars(_stmt).unique().all()
+        )
+        self._logger.debug(
+            "Loaded entities entity=%s conditions=%d rows=%d elapsed_ms=%d",
+            self._typ_entity.__name__,
+            len(lst_col_conditions or ()),
+            len(_lst_ent_entities),
+            (monotonic() - _flt_started_at) * 1000,
+        )
+        return _lst_ent_entities
 
     def get_first(
         self,
@@ -94,7 +108,16 @@ class RepositoryBase[TEntity: EntityBase](LoggerMixin):
         if lst_col_order:
             _stmt = _stmt.order_by(*lst_col_order)
         _stmt = _stmt.limit(1)
-        return self._sqls.scalars(_stmt).unique().first()
+        _flt_started_at: float = monotonic()
+        _ent_entity: TEntity | None = self._sqls.scalars(_stmt).unique().first()
+        self._logger.debug(
+            "Loaded first entity entity=%s conditions=%d found=%s elapsed_ms=%d",
+            self._typ_entity.__name__,
+            len(lst_col_conditions or ()),
+            _ent_entity is not None,
+            (monotonic() - _flt_started_at) * 1000,
+        )
+        return _ent_entity
 
     def add(self, ent_entity: TEntity) -> None:
         self._sqls.add(ent_entity)
