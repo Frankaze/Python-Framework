@@ -54,13 +54,15 @@ Base class modules use the same role folders as consuming applications:
 | Source | `source_base.py` at the package root, shared by source groups |
 | FastAPI | `controllers/controller_base.py`; `controllers/dependencies/`; `models/model_base.py` |
 
-`UnitOfWork` remains in `framework_repository/unit_of_work.py`. Applications
+`UnitOfWork` and `DatabaseSessionManager` remain at the `framework_repository`
+package root. Applications
 import classes directly from their defining modules, matching their directory layout.
 
 Each application combines the Framework entity mixin with SQLAlchemy
-`DeclarativeBase` to own its registry and metadata. API models receive an
-application-owned Engine factory; application shutdown must call `close()`
-after ongoing operations finish. The FastAPI package directly depends on FastAPI
+`DeclarativeBase` to own its registry and metadata. API models share one
+application-owned `DatabaseSessionManager`, so each process has a single
+connection pool; application shutdown calls its `close()` once after ongoing
+operations finish. The FastAPI package directly depends on FastAPI
 and Common, follows Repository's SQLAlchemy pin, and exposes reusable request dependencies. Shared enums remain in
 Common; HTTP-specific checks and response construction belong to FastAPI.
 

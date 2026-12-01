@@ -11,7 +11,7 @@ environment. Changing only this package's version number does not change the pin
 
 This package references framework_repository through an editable sibling path
 to follow its shared SQLAlchemy version pin. Its own SQLAlchemy dependency is
-unversioned; application Engine configuration and Session ownership are unchanged.
+unversioned; application Engine configuration remains in the application.
 
 ```python
 from framework_fastapi.controllers.controller_base import ControllerBase
@@ -19,8 +19,8 @@ from framework_fastapi.models.model_base import ModelBase
 ```
 
 - `controllers/controller_base.py`: extension point for lightweight HTTP controllers.
-- `models/model_base.py`: lazy, locked initialization and caching of an application-
-  supplied SQLAlchemy Engine and its Session factory.
+- `models/model_base.py`: API model base that obtains the Session factory from an
+  application-owned `DatabaseSessionManager` shared by every model.
 
 ```text
 framework_fastapi/
@@ -41,24 +41,28 @@ package initializers do not re-export them.
 
 ## Application configuration
 
-Pass a no-argument Engine factory to `ModelBase`. It is called on the first
-`_create_session_factory()` access, not during model construction. It must
-return a new Engine owned by that model; returning a shared Engine would allow
-one model's `close()` to dispose another model's pool.
+`ModelBase` receives a `DatabaseSessionManager`
+(`framework_repository.database_session_manager`) and does not own an Engine.
+Create one manager per database in the application's composition root (for
+example `main.py`), build every model with it, and inject the models into
+controllers or MCP tools. Controllers never receive the manager, Settings,
+database URLs or Session factories. All models share one Engine and one
+connection pool per process, so the pool limit does not grow with the number
+of models.
 
-The application's ModelBase can preserve its Settings-based constructor, build
-the database URL in an internal factory method, and pass that bound method to
-the Framework constructor. Settings loading, environment paths, credentials,
-database dialects, and driver configuration remain in the application.
+The application's ModelBase forwards the manager to the Framework constructor.
+Settings loading, environment paths, credentials, database dialects, pool sizes
+and driver configuration remain in the application, typically in a
+`config/database.py` function that builds the Engine from Settings.
 
-Each model instance caches its own Engine and sessionmaker. Pass the factory
-to a new Service/UoW per operation. Do not share a Session across concurrent
-requests. Initialization failures leave the model available for retry.
+`_create_session_factory()` returns the manager's shared factory. Pass it to a
+new Service/UoW per operation. Do not share a Session across concurrent
+requests.
 
-Call `close()` from application lifespan shutdown after operations have
-finished. It disposes the cached Engine and clears the cache. Repeated close
-calls are safe; later factory access can initialize a new Engine. Cleanup is
-not wired automatically, and `close()` does not close outstanding Sessions.
+Call the manager's `close()` once from application lifespan shutdown after
+operations have finished. It disposes the Engine; repeated calls are safe and
+later access initializes a new Engine. It does not close outstanding Sessions.
+Models and controllers have no `close()` of their own.
 
 ## Endpoint retirement dependency
 

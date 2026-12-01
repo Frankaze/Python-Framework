@@ -14,6 +14,9 @@ After changing the pin, refresh each affected package's lockfile and environment
   operations for configuration/master data with application-owned business keys.
 - `repositories/repository_transaction_base.py`: `RepositoryTransactionBase`, adding
   `get_by_id(int_id, *, lst_ormo_options=None)` for integer transaction keys.
+- `database_session_manager.py`: `DatabaseSessionManager`, the process-wide owner of
+  one application-built Engine and its Session factory, created lazily under a lock.
+  Every API model shares it; `close()` disposes the Engine once at shutdown.
 - `unit_of_work.py`: lazy Session creation and explicit root/child transaction
   ownership. Children share the root Session and rollback-only state. Leaving
   the root context rolls back uncommitted changes and closes it, without an
@@ -24,6 +27,7 @@ After changing the pin, refresh each affected package's lockfile and environment
 ```text
 framework_repository/
 ├── __init__.py
+├── database_session_manager.py
 ├── unit_of_work.py
 ├── models/
 │   ├── __init__.py
@@ -36,6 +40,7 @@ framework_repository/
 ```
 
 ```python
+from framework_repository.database_session_manager import DatabaseSessionManager
 from framework_repository.unit_of_work import UnitOfWork
 from framework_repository.models.entity_base import EntityBase
 from framework_repository.repositories.repository_base import RepositoryBase
