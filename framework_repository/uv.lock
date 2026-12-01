@@ -14,17 +14,22 @@ source = { editable = "." }
 dependencies = [
     { name = "framework-common" },
     { name = "framework-utility" },
-    { name = "psycopg", extra = ["binary"] },
     { name = "sqlalchemy" },
+]
+
+[package.optional-dependencies]
+postgresql = [
+    { name = "psycopg", extra = ["binary"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "framework-common", editable = "../framework_common" },
     { name = "framework-utility", editable = "../framework_utility" },
-    { name = "psycopg", extras = ["binary"], specifier = "==3.3.9" },
+    { name = "psycopg", extras = ["binary"], marker = "extra == 'postgresql'", specifier = "==3.3.9" },
     { name = "sqlalchemy", specifier = "==2.1.8" },
 ]
+provides-extras = ["postgresql"]
 
 [[package]]
 name = "framework-utility"
