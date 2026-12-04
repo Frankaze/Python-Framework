@@ -6,7 +6,7 @@ from threading import Lock
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from framework_utility.logger_mixin import LoggerMixin
+from framework_utility.log.logger_mixin import LoggerMixin
 
 
 class DatabaseSessionManager(LoggerMixin):

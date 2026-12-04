@@ -19,7 +19,7 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationRangeError,
 )
 from framework_repository.models.entity_base import EntityBase
-from framework_utility.logger_mixin import LoggerMixin
+from framework_utility.log.logger_mixin import LoggerMixin
 
 
 class RepositoryBase[TEntity: EntityBase](LoggerMixin):

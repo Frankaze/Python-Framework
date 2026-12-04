@@ -30,7 +30,7 @@ from framework_repository.repositories.repository_base import RepositoryBase
 from framework_repository.unit_of_work import UnitOfWork
 from framework_service.models.dm_assigned_base import DmAssignedBase
 from framework_service.models.dm_update_base import DmUpdateBase
-from framework_utility.logger_mixin import LoggerMixin
+from framework_utility.log.logger_mixin import LoggerMixin
 
 
 class ServiceBase(LoggerMixin):

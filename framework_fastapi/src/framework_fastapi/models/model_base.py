@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session, sessionmaker
 
 from framework_repository.database_session_manager import DatabaseSessionManager
-from framework_utility.logger_mixin import LoggerMixin
+from framework_utility.log.logger_mixin import LoggerMixin
 
 
 class ModelBase(LoggerMixin):

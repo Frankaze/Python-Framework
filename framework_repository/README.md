@@ -14,6 +14,9 @@ After changing the pin, refresh each affected package's lockfile and environment
   operations for configuration/master data with application-owned business keys.
 - `repositories/repository_transaction_base.py`: `RepositoryTransactionBase`, adding
   `get_by_id(int_id, *, lst_ormo_options=None)` for integer transaction keys.
+- `repositories/repository_identity_base.py`: `RepositoryIdentityBase`, adding
+  `get_by_uuid(uuid_key, *, lst_ormo_options=None)` for identity data keyed by a
+  random UUID, such as users. The key column is named per table (`user_uuid`).
 - `database_session_manager.py`: `DatabaseSessionManager`, the process-wide owner of
   one application-built Engine and its Session factory, created lazily under a lock.
   Every API model shares it; `close()` disposes the Engine once at shutdown.
@@ -36,6 +39,7 @@ framework_repository/
     ├── __init__.py
     ├── repository_base.py
     ├── repository_definition_base.py
+    ├── repository_identity_base.py
     └── repository_transaction_base.py
 ```
 
@@ -46,6 +50,9 @@ from framework_repository.models.entity_base import EntityBase
 from framework_repository.repositories.repository_base import RepositoryBase
 from framework_repository.repositories.repository_definition_base import (
     RepositoryDefinitionBase,
+)
+from framework_repository.repositories.repository_identity_base import (
+    RepositoryIdentityBase,
 )
 from framework_repository.repositories.repository_transaction_base import (
     RepositoryTransactionBase,
@@ -91,11 +98,13 @@ class EntityBase(FrameworkEntityBase, DeclarativeBase):
 ```text
 RepositoryBase[TEntity]
 ├── RepositoryDefinitionBase[TEntity]
+├── RepositoryIdentityBase[TEntity]
 └── RepositoryTransactionBase[TEntity]
 ```
 
-The common base provides `get_many`, `get_first`, `add`, and `delete`. Only the
-transaction subclass provides `get_by_id`; missing IDs return `None`. Loader
+The common base provides `get_many`, `get_first`, `add`, and `delete`. The
+transaction subclass provides `get_by_id` and the identity subclass provides
+`get_by_uuid`; missing keys return `None`. Loader
 options refresh cached entities through `populate_existing` as before.
 
 Definition repositories implement business-key methods such as `get_by_name`
@@ -104,6 +113,12 @@ subclass the appropriate Framework base for its own shared behavior. Existing
 consumers of `RepositoryBase.get_by_id` must switch to
 `RepositoryTransactionBase`; there is no compatibility alias on the common base.
 `EntityBase` remains shared and does not define an ID column.
+
+The three bases follow the data categories: definition data uses business keys,
+transaction data uses an integer identity `id` because its rows have a meaningful
+order, and identity data uses a random UUID because it has no meaningful order
+and its key may appear in URLs or tokens. `delete()` is the common hard delete;
+transaction and identity repositories that soft-delete override it themselves.
 
 ## Operation-aware updates
 

@@ -1,6 +1,6 @@
 """Shared foundation for MCP tool entry points."""
 
-from framework_utility.logger_mixin import LoggerMixin
+from framework_utility.log.logger_mixin import LoggerMixin
 
 
 class McpToolBase(LoggerMixin):

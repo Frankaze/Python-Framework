@@ -56,6 +56,39 @@ has no third-party runtime dependencies.
   replacement, numeric addition, and text concatenation intent. The Enum alone
   does not apply updates, define NULL behavior, or generate SQL. Operation-aware
   update handling lives in Service `DmUpdateBase` and Repository `apply_update()`.
+- `enums/enum_access_level.py`: `EnumAccessLevel` with `GUEST` (`Guest`, not
+  signed in), `STANDARD` (`Standard`), and `ADMIN` (`Admin`, back-office
+  maintenance). Members are declared from lowest to highest and a higher level
+  includes the lower ones; `is_at_least(enm_access_level)` compares levels by
+  declaration order. `GUEST` is never stored on a user record: user tables
+  store only `Standard` or `Admin`, and services reject `Guest` on write.
+  "Role" is reserved for a possible future role and permission design, so this
+  enum is not named after roles. Adding a level changes every consumer.
+- `enums/enum_user_type.py`: `EnumUserType` with `PERSONAL` (`Personal`, one
+  person; email and password required, starts pending verification),
+  `SYSTEM` (`System`, scripts and jobs; no email or password, API keys only,
+  Active or Locked only) and `SHARED` (`Shared`, one sign-in for several
+  people; password but no email, starts Active). Any type may hold any access
+  level.
+- `enums/enum_user_status.py`: `EnumUserStatus` with `PENDING_VERIFICATION`
+  (`PendingVerification`), `ACTIVE` (`Active`), `LOCKED` (`Locked`) and
+  `CLOSED` (`Closed`, closed at the owner's request; not a soft delete). Only
+  `ACTIVE` may sign in or use API keys; locking or closing revokes sessions.
+  Email verification and password reset are flows, not states.
+- `enums/enum_user_lock_reason.py`: `EnumUserLockReason` with
+  `TOO_MANY_FAILED_SIGN_INS` (`TooManyFailedSignIns`, set by the system and
+  lifted automatically when the lock period ends), `SUSPICIOUS`
+  (`Suspicious`, possibly compromised; an admin unlocks after checking),
+  `POLICY_VIOLATION` (`PolicyViolation`, a penalty for a period or permanent)
+  and `ADMINISTRATIVE_HOLD` (`AdministrativeHold`, administrative reasons
+  unrelated to the owner's behavior).
+- `enums/enum_user_token_purpose.py`: `EnumUserTokenPurpose` with `SESSION`
+  (`Session`, issued by signing in with a password, revoked by signing out),
+  `EMAIL_VERIFICATION` (`EmailVerification`, activates a pending account) and
+  `PASSWORD_RESET` (`PasswordReset`). Every purpose expires and is stored as a
+  hash. Only `SESSION` authenticates API requests; the two one-time codes are
+  accepted only by their own flow and revoked when used or replaced. Service
+  account API keys are stored separately and are not token purposes.
 - `enums/enum_job_execution_type.py`: `EnumJobExecutionType` with `API` (`Api`)
   and `SERVICE` (`Service`), identifying whether a job invokes its operation
   through an API call or a direct service call.
@@ -90,6 +123,7 @@ from framework_common.enums.enum_market_identifier_code import EnumMarketIdentif
 from framework_common.enums.enum_month import EnumMonth
 from framework_common.enums.enum_timeframe import EnumTimeframe
 from framework_common.enums.enum_update_operation import EnumUpdateOperation
+from framework_common.enums.enum_access_level import EnumAccessLevel
 from framework_common.errors.error_base import ErrorBase
 from framework_common.errors.standalones.crawl.crawl_already_running_error import (
     CrawlAlreadyRunningError,
@@ -229,6 +263,11 @@ _str_message: str = _enm_error.get_message(EnumLanguage.KO_KR)
 | --- | --- | --- | --- |
 | `API_RETIRED` | This API endpoint has been retired. | 此 API 端點已停止服務。 | 이 API 엔드포인트는 더 이상 제공되지 않습니다. |
 | `TOKEN_INVALID` | Invalid authentication token. | 驗證權杖無效。 | 유효하지 않은 인증 토큰입니다. |
+| `SIGN_IN_REQUIRED` | Sign in to use this API endpoint. | 請先登入才能使用此 API 端點。 | 이 API 엔드포인트를 사용하려면 로그인하세요. |
+| `ACCESS_LEVEL_INSUFFICIENT` | Your access level does not allow this API endpoint. | 您的存取等級無法使用此 API 端點。 | 현재 접근 수준으로는 이 API 엔드포인트를 사용할 수 없습니다. |
+| `SIGN_IN_FAILED` | The user name or password is incorrect. | 帳號或密碼錯誤。 | 아이디 또는 비밀번호가 올바르지 않습니다. |
+| `ACCOUNT_LOCKED` | This account is locked. | 此帳號已鎖定。 | 이 계정은 잠겨 있습니다. |
+| `ACCOUNT_UNAVAILABLE` | This account is not active and cannot sign in. | 此帳號尚未啟用或已關閉，無法登入。 | 이 계정은 활성 상태가 아니어서 로그인할 수 없습니다. |
 
 `EnumApiErrorCode` inherits the standard library Enum. Its public code values
 intentionally use uppercase strings for frontend clients. All message properties

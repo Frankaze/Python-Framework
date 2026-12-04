@@ -1,6 +1,6 @@
 """Shared configuration for all website-specific sources."""
 
-from framework_utility.logger_mixin import LoggerMixin
+from framework_utility.log.logger_mixin import LoggerMixin
 
 
 class SourceBase(LoggerMixin):

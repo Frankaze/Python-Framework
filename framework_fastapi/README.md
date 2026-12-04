@@ -18,7 +18,10 @@ from framework_fastapi.controllers.controller_base import ControllerBase
 from framework_fastapi.models.model_base import ModelBase
 ```
 
-- `controllers/controller_base.py`: extension point for lightweight HTTP controllers.
+- `controllers/controller_base.py`: extension point for lightweight HTTP controllers;
+  stores the access-level guard and provides `_require_access()`.
+- `controllers/dependencies/dependency_access_level.py`: `Caller` and
+  `AccessLevelGuard` for per-route minimum access levels.
 - `models/model_base.py`: API model base that obtains the Session factory from an
   application-owned `DatabaseSessionManager` shared by every model.
 
@@ -30,6 +33,7 @@ framework_fastapi/
 │   ├── controller_base.py
 │   └── dependencies/
 │       ├── __init__.py
+│       ├── dependency_access_level.py
 │       └── dependency_api_retirement.py
 └── models/
     ├── __init__.py
@@ -117,6 +121,91 @@ is retired automatically, and no token-validation dependency is implemented.
 
 The package declares FastAPI directly. Request behavior is verified with an
 isolated ASGI application; no consuming application's endpoints are modified.
+
+## Access-level dependency
+
+`dependency_access_level.py` lets every API route declare the minimum
+`EnumAccessLevel` (Common) a caller needs: `GUEST` < `STANDARD` < `ADMIN`.
+
+- `Caller`: the caller's `access_level` and `user_uuid` (`None` for guests);
+  `Caller.guest()` builds a guest. It does not depend on FastAPI.
+- `AccessLevelGuard(fnc_resolve_caller, enm_language=EN_US)`: the application
+  supplies a resolver that turns the Bearer credential, the value after
+  `Bearer ` in the `Authorization` header or `None` without one, into a
+  `Caller`. `require(level)`
+  returns the `Depends` for a route, router, or `Annotated` parameter.
+  `audit_routes(app, set_str_excluded_paths)` raises at startup when an
+  `APIRoute` has no `require()` dependency from this guard.
+- `ControllerBase(grd_access=None)` stores the guard; `_require_access(level)`
+  returns the guard's dependency and raises `RuntimeError` without a guard. The
+  guard stays optional until every consuming application passes one.
+
+A guest below the level receives HTTP 401 `SIGN_IN_REQUIRED` with
+`WWW-Authenticate: Bearer`; a signed-in caller below it receives HTTP 403
+`ACCESS_LEVEL_INSUFFICIENT`. The body uses the retirement format, `detail`
+with `code` and a localized `message`. A resolver may raise HTTP 401
+`TOKEN_INVALID` itself for invalid credentials instead of returning a guest.
+
+Levels above `GUEST` come only from an authenticated user account. People
+sign in; scripts, jobs and internal sites call with a service account's API
+token, so every request is traceable to an account. The Framework provides no
+resolver that derives a level from network properties such as the client
+address: a reverse proxy or container network can make every request look
+local. Until an application has sign-in, its resolver returns
+`Caller.guest()`, and routes above `GUEST` answer 401.
+
+Routes above `GUEST` read the credential through FastAPI's `HTTPBearer`
+(scheme name `Bearer`), so OpenAPI declares the scheme: Swagger UI shows an
+Authorize button and a lock on those routes, and sends the pasted credential
+with them. `GUEST` routes read the same header directly and carry no lock,
+because anyone may call them; Swagger UI therefore sends no credential to
+them.
+
+```python
+from typing import Annotated
+
+from framework_common.enums.enum_access_level import EnumAccessLevel
+from framework_fastapi.controllers.dependencies.dependency_access_level import (
+    AccessLevelGuard,
+    Caller,
+)
+
+
+def resolve_caller(str_credential: str | None) -> Caller:
+    """Application resolver: look up the token or API key and load the user's level."""
+    ...
+
+
+# Composition root: one guard per application.
+grd_access: AccessLevelGuard = AccessLevelGuard(resolve_caller)
+
+
+class ClrChampion(ControllerBase):
+    def __init__(self, mod_champion: ModChampion, grd_access: AccessLevelGuard) -> None:
+        super().__init__(grd_access)
+        self._router: APIRouter = APIRouter(prefix="/champion", tags=["Champion"])
+        self._router.add_api_route(
+            "/crawl",
+            self.crawl,
+            methods=["POST"],
+            dependencies=[self._require_access(EnumAccessLevel.ADMIN)],
+        )
+
+    # A handler that needs the caller receives it as a parameter instead:
+    # caller: Annotated[Caller, grd_access.require(EnumAccessLevel.STANDARD)]
+
+
+app.include_router(clr_champion.router, prefix="/api")
+grd_access.audit_routes(app)  # after the last include_router
+```
+
+Public routes declare `GUEST` explicitly, so `audit_routes` needs no exception
+list for them. Each level reuses one callable, so a router-level and a
+route-level declaration of the same level resolve the caller once per request.
+Pass only `caller.user_uuid` to API models; models and services never receive
+`Caller`. Mounted sub-applications, such as an MCP server, are not API routes:
+FastAPI dependencies do not run for them, and `audit_routes` skips them. MCP
+tools use the MCP SDK's own authentication instead.
 
 ## Package dependencies
 
