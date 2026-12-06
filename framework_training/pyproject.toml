@@ -1,0 +1,18 @@
+[project]
+name = "framework-training"
+version = "0.0.0"
+description = "Reusable foundations for LoRA fine-tuning datasets, training, evaluation, and export."
+readme = "README.md"
+requires-python = ">=3.13"
+
+authors = [{ name = "Frankaze" }]
+dependencies = [
+    "framework-common",
+]
+
+[tool.uv.sources]
+framework-common = { path = "../framework_common", editable = true }
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"

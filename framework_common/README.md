@@ -92,6 +92,11 @@ has no third-party runtime dependencies.
 - `enums/enum_job_execution_type.py`: `EnumJobExecutionType` with `API` (`Api`)
   and `SERVICE` (`Service`), identifying whether a job invokes its operation
   through an API call or a direct service call.
+- `enums/training/enum_training_data_type.py`: `EnumTrainingDataType` with
+  `LANGUAGE_MODELING`, `PROMPT_ONLY`, `PROMPT_COMPLETION`, `PREFERENCE`,
+  `UNPAIRED_PREFERENCE` and `STEPWISE_SUPERVISION` (PascalCase values), named
+  after TRL dataset types. It identifies a record's shape, not the training
+  method.
 - `errors/error_base.py`: base exception for application-specific errors.
 - `errors/container_error_base.py`: extension point for public error containers.
 - `errors/containers/persistence_error.py`: `PersistenceError` groups nested
