@@ -50,7 +50,7 @@ Base class modules use the same role folders as consuming applications:
 
 | Package | Class locations |
 | --- | --- |
-| Repository | `models/entity_base.py`; `repositories/repository_base.py`, `repository_definition_base.py`, and `repository_transaction_base.py` |
+| Repository | Generic and standard entity bases in `models/`; matching repository bases in `repositories/` |
 | Service | `models/dm_assigned_base.py`; `services/application/service_base.py` and `service_crawl_base.py` |
 | Source | `source_base.py` at the package root, shared by source groups |
 | FastAPI | `controllers/controller_base.py`; `controllers/dependencies/`; `models/model_base.py` |

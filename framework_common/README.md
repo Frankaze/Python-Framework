@@ -34,6 +34,15 @@ has no third-party runtime dependencies.
     (`RecentlyCreated`), and `SEQUENCE` (`Sequence`, manual sequence number
     ascending). Every order ends with the primary key as a tie-breaker. Each
     service declares the members it supports and rejects the rest.
+  - `enum_content_visibility.py`: `EnumContentVisibility` with audiences from
+    the narrowest to the widest: `PRIVATE` (`Private`, owner only),
+    `FRIENDS_ONLY` (`FriendsOnly`), `VIP_ONLY` (`VipOnly`), `MEMBERS_ONLY`
+    (`MembersOnly`, any signed-in user), and `PUBLIC` (`Public`, guests too).
+    The owner always sees and manages the content. Friendships and membership
+    plans are application features; an application rejects `FRIENDS_ONLY` or
+    `VIP_ONLY` until it can resolve that audience. Used by IndicatorBlitz
+    `tb_user.visibility` and `tb_user_strategy.visibility`, and ILeague
+    `tb_user.visibility`.
   - `enum_post_category.py`: `EnumPostCategory` with `ANNOUNCEMENT`
     (`Announcement`), `DEV_LOG` (`DevLog`), and `RELEASE` (`Release`),
     separating official announcements, development notes, and release notes.
