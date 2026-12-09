@@ -6,6 +6,8 @@ from threading import Lock
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from framework_repository.cache_transaction import _STR_CACHE_CONFIG
+from framework_repository.repository_cache import RepositoryCache
 from framework_utility.log.logger_mixin import LoggerMixin
 
 
@@ -32,7 +34,12 @@ class DatabaseSessionManager(LoggerMixin):
                 return self._fnc_session_factory
 
             self._engine = self._fnc_engine_factory()
-            self._fnc_session_factory = sessionmaker(bind=self._engine)
+            self._fnc_session_factory = sessionmaker(
+                bind=self._engine,
+                info={_STR_CACHE_CONFIG: self._cache}
+                if self._cache is not None
+                else None,
+            )
             # The URL is never logged because it can carry credentials.
             self._logger.debug(
                 "Created database engine dialect=%s", self._engine.dialect.name
@@ -43,8 +50,14 @@ class DatabaseSessionManager(LoggerMixin):
 
     # region Constructor & Special Methods
 
-    def __init__(self, fnc_engine_factory: Callable[[], Engine]) -> None:
+    def __init__(
+        self,
+        fnc_engine_factory: Callable[[], Engine],
+        *,
+        cache: RepositoryCache | None = None,
+    ) -> None:
         self._fnc_engine_factory: Callable[[], Engine] = fnc_engine_factory
+        self._cache: RepositoryCache | None = cache
         self._engine: Engine | None = None
         self._fnc_session_factory: sessionmaker[Session] | None = None
         self._lock: Lock = Lock()

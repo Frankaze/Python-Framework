@@ -9,6 +9,7 @@ from typing import Self
 from sqlalchemy.orm import Session
 
 from framework_common.errors.containers.persistence_error import PersistenceError
+from framework_repository.cache_transaction import _CacheTransaction
 
 
 class UnitOfWork:
@@ -31,6 +32,7 @@ class UnitOfWork:
         self._ensure_open(UnitOfWork.session.fget)
         if self._sst_state.session is None:
             self._sst_state.session = self._sst_state.session_factory()
+            _CacheTransaction.attach(self._sst_state.session)
         return self._sst_state.session
 
     # endregion Properties
@@ -87,11 +89,29 @@ class UnitOfWork:
             )
         if self._bol_is_sub_unit:
             return
+        _cache_transaction: _CacheTransaction | None = None
         try:
-            self.session.commit()
+            _sqls_session: Session = self.session
+            _cache_transaction = _CacheTransaction.get(_sqls_session)
+            if _cache_transaction is not None:
+                _cache_transaction.reset_committed()
+            _sqls_session.commit()
         except BaseException:
             self._sst_state.is_rollback_only = True
+            if _cache_transaction is not None:
+                _cache_transaction.reset_committed()
             raise
+        if _cache_transaction is not None:
+            _cache_transaction.invalidate_committed()
+
+    def mark_cache_changed(self, *tpl_str_resources: str) -> None:
+        """Mark scopes after an actual write that bypasses ORM change tracking."""
+        _sqls_session: Session = self.session
+        _cache_transaction: _CacheTransaction | None = _CacheTransaction.get(
+            _sqls_session
+        )
+        if _cache_transaction is not None:
+            _cache_transaction.mark_changed(_sqls_session, *tpl_str_resources)
 
     def flush(self) -> None:
         """Send pending SQL (e.g. to obtain generated IDs) without committing."""
@@ -122,7 +142,10 @@ class UnitOfWork:
             return
         try:
             if self._sst_state.session is not None:
-                self._sst_state.session.close()
+                try:
+                    self._sst_state.session.close()
+                finally:
+                    _CacheTransaction.detach(self._sst_state.session)
         finally:
             self._sst_state.is_closed = True
 

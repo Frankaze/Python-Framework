@@ -26,6 +26,8 @@ After changing the pin, refresh each affected package's lockfile and environment
 - `database_session_manager.py`: `DatabaseSessionManager`, the process-wide owner of
   one application-built Engine and its Session factory, created lazily under a lock.
   Every API model shares it; `close()` disposes the Engine once at shutdown.
+- `repository_cache.py`: opt-in `@cached` methods and Redis cache-aside operations.
+- `cache_transaction.py`: collects cache scopes from ORM writes in a UoW.
 - `unit_of_work.py`: lazy Session creation and explicit root/child transaction
   ownership. Children share the root Session and rollback-only state. Leaving
   the root context rolls back uncommitted changes and closes it, without an
@@ -37,7 +39,9 @@ After changing the pin, refresh each affected package's lockfile and environment
 framework_repository/
 ├── __init__.py
 ├── audit_context.py
+├── cache_transaction.py
 ├── database_session_manager.py
+├── repository_cache.py
 ├── unit_of_work.py
 ├── models/
 │   ├── __init__.py
@@ -168,6 +172,86 @@ commit is performed by this operation.
 Repositories share the UoW-owned Session and never submit transactions themselves.
 `UnitOfWork.create_sub_unit()` returns a Framework `UnitOfWork` with the same
 transaction ownership rules.
+
+## Repository read cache
+
+The application can inject a shared `RepositoryCache` when constructing its
+`DatabaseSessionManager`. Supply a synchronous Redis client that implements
+`eval()`, the project name, and a mapping from ORM entity classes to the cache
+resources affected by writes to each class. Include scopes for queries that
+join or otherwise depend on an entity. For example, if a patch projection
+includes a season alias, both `season` and `patch` belong in the season entity's
+mapping. Use lowercase project and resource names without key delimiters.
+
+```python
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from framework_repository.database_session_manager import DatabaseSessionManager
+from framework_repository.repositories.repository_base import RepositoryBase
+from framework_repository.repository_cache import RepositoryCache, cached
+
+# The application supplies the client, Engine factory, and mapped classes.
+cache = RepositoryCache(
+    redis_client, "example", {TbSeason: ("season", "patch"), TbPatch: ("patch",)}
+)
+dsm_session = DatabaseSessionManager(create_db_engine, cache=cache)
+
+
+class RepoPatch(RepositoryBase[TbPatch]):
+    def __init__(self, sqls: Session) -> None:
+        super().__init__(sqls, TbPatch)
+
+    @cached("patch", int_ttl_seconds=120)
+    def list_patch_versions(self, str_season_name: str) -> list[str]:
+        _stmt = (
+            select(TbPatch.patch_version)
+            .where(TbPatch.season_name == str_season_name)
+            .order_by(TbPatch.sequence_no, TbPatch.patch_version)
+        )
+        return list(self._sqls.scalars(_stmt))
+```
+
+Decorate dedicated read-only methods whose results contain JSON values
+(`None`, booleans, numbers, strings, lists, or string-keyed dictionaries).
+Project ORM entities to plain values and keep locking methods undecorated.
+A read method with the optional `bol_for_update` switch bypasses Redis when the
+switch is true. Sessions outside a configured UoW and sessions with any
+transaction already open read from the database. This covers pending or
+previously flushed local writes and reads against an existing DB snapshot.
+An unconfigured manager, a nonpositive TTL, and unsupported key arguments also
+use the database. Supported key arguments are plain strings, integers, booleans,
+and `None`. Include every input affecting the result in the method signature.
+
+Position, keyword order, and omitted defaults produce the same key for
+equivalent calls. A query key such as
+`ileague:patch:list_patch_versions:str_season_name=2026:int_min_sequence=10`
+keeps the project's resource prefix and original parameter names. The
+scope version is stored at `ileague:patch` and in the value of each query key
+under `ileague:patch:`. Redis scripts compare the version and store the TTL in
+the same operation. A query started before invalidation may still return its
+own database result, but it cannot refill the cache under the newer version.
+Old payloads expire with their TTL. This uses Redis with scripting enabled and
+both keys on the same server/slot. Standard Redis Cluster sharding requires a
+key layout decision before use.
+
+The root UoW rotates affected scope versions after a successful database commit.
+It collects ORM inserts, changed tracked columns, and ORM deletes, including
+deletes found by the ORM's cascade handling. SQLAlchemy can treat assignments
+to expired or unloaded attributes as changes when it does not know the old
+value. For changes outside ORM flush tracking, call
+`uow.mark_cache_changed("patch", ...)` in the same transaction after confirming
+a write. Examples include bulk SQL, relationship-only writes to unmapped
+association tables, and database triggers or database-side cascades whose
+effects were not materialized as ORM changes. For writes outside the UoW
+(such as seed, migration, or manual SQL), call
+`cache.invalidate("patch", ...)` after the actual database commit. Run the UoW
+with a Session that owns its database commit, as provided by the manager.
+
+There is a window between the database commit and Redis invalidation. Redis
+errors on reads or fills preserve database-backed reads. Failed invalidations
+are logged per scope and the TTL bounds remaining stale entries. No Redis
+client package is required by Framework.
 
 ## Dependencies
 
