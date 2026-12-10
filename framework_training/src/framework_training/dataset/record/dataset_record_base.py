@@ -1,9 +1,9 @@
 """Shared fields and JSON Lines conversion for training dataset records."""
 
 import json
-from abc import ABC, abstractmethod
+from abc import ABC
 from dataclasses import asdict, dataclass, field
-from typing import Self
+from typing import ClassVar, Self
 
 from framework_common.enums.training.enum_training_data_type import (
     EnumTrainingDataType,
@@ -17,7 +17,15 @@ class DatasetRecordBase(ABC):
     kind labels the sample category for mixing ratios and per-kind metrics.
     group keeps related samples on the same side of the train/validation split.
     meta stores tracing notes; it is removed before data reaches the trainer.
+    Each subclass sets DATA_TYPE, so the dataset type is known from the class
+    alone, before any record is parsed.
     """
+
+    # region Constants
+
+    DATA_TYPE: ClassVar[EnumTrainingDataType]
+
+    # endregion Constants
 
     # region Attributes
 
@@ -26,15 +34,6 @@ class DatasetRecordBase(ABC):
     meta: dict[str, object] = field(default_factory=dict)
 
     # endregion Attributes
-
-    # region Properties
-
-    @property
-    @abstractmethod
-    def data_type(self) -> EnumTrainingDataType:
-        """Return the dataset type this record represents."""
-
-    # endregion Properties
 
     # region Public Methods
 

@@ -31,7 +31,7 @@ to be synchronized.
 
 ## Dataset records
 
-`dataset/` holds one frozen dataclass per TRL dataset type. Each record is one
+`dataset/record/` holds one frozen dataclass per TRL dataset type. Each record is one
 JSON Lines entry; field names match TRL so records need no renaming before
 training. The dataset type is identified by
 `framework_common.enums.training.enum_training_data_type.EnumTrainingDataType`,
@@ -53,9 +53,17 @@ Messages use the conversational form (`role`/`content` lists), except
 `DatasetRecordBase` adds bookkeeping fields: `kind` labels the sample category
 for mixing ratios and per-kind metrics, `group` keeps related samples on the
 same side of the train/validation split, and `meta` stores tracing notes that
-are removed before data reaches the trainer. Records convert with `to_dict`,
-`to_json_line`, `from_dict` and `from_json_line`; missing fields fail in the
-constructor. Content validation is not implemented yet.
+are removed before data reaches the trainer. Each record class sets the class
+constant `DATA_TYPE`, so the dataset type is known before any record is parsed.
+Records convert with `to_dict`, `to_json_line`, `from_dict` and
+`from_json_line`; missing fields fail in the constructor. Content validation is
+not implemented yet.
+
+`LanguageModelingRecord.to_prompt_completion()` moves the final assistant
+message into `completion` and keeps the earlier messages as `prompt`, so only
+the answer is trained on. It keeps `kind`, `group` and a copy of `meta`, and
+raises `ValueValidationFormatError` unless at least one prompt message is
+followed by a final assistant message.
 
 ## Synthesis
 
@@ -75,15 +83,90 @@ Subclasses construct the record class they need, so one base serves every
 dataset type. The base does not read databases, write files, use random
 numbers, or split train/validation data.
 
-## Dataset writing
+## Dataset files
 
-`dataset/function_dataset.py` provides `write_dataset(str_directory,
-lst_records)`. It writes `dataset.jsonl` (UTF-8, one record per line, LF) and
-`manifest.json`, then returns the manifest. The manifest holds
-`format_version`, `data_revision` (SHA-256 of the JSON Lines content, so the
-same records in the same order give the same revision), `created_at` (UTC), and
-the record count plus counts per data type, kind and group. An existing
-`dataset.jsonl` is never overwritten; `FileExistsError` is raised instead.
+`dataset/function_dataset.py` is the only way datasets enter or leave disk, so
+the data revision is computed in one place:
+
+- `write_dataset(str_directory, lst_records, str_source, dic_extra=None)`:
+  writes `dataset.jsonl` (UTF-8, one record per line, LF) and `manifest.json`,
+  then returns the `DatasetManifest`. An existing `dataset.jsonl` is never
+  overwritten; `FileExistsError` is raised instead.
+- `import_dataset(str_source_file, str_directory, typ_record, dic_extra=None)`:
+  parses a hand-written JSON Lines file (for example an evaluation set) as
+  `typ_record`, skipping blank lines, and writes it through `write_dataset`
+  with source `import:<file name>`. The hand-written file stays editable; the
+  dataset directory holds the normalized copy.
+- `read_dataset(str_directory, typ_record)`: reads the manifest, recomputes the
+  revision from the exact file bytes and returns the manifest with the records.
+  A manifest whose data type differs from `typ_record.DATA_TYPE` raises
+  `DatasetDataTypeMismatchError` before parsing; changed content raises
+  `DatasetRevisionMismatchError`.
+
+A dataset holds exactly one data type and at least one record.
+
+## Prepared datasets
+
+`dataset/prepared_dataset.py` defines `PreparedDataset`, the records actually
+fed to one training run. `PreparedDataset.from_dataset(dataset_manifest,
+lst_records, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
+
+1. Converts `LanguageModeling` records with `to_prompt_completion()` and passes
+   `PromptCompletion` records through; other data types raise
+   `ValueValidationNotAllowedError`.
+2. Splits by group separately for each kind: each kind holds out
+   `round(group count x flt_validation_ratio)` groups for validation, at least
+   one and leaving at least one for train. A group never crosses the split. A
+   kind with fewer than two groups raises `DatasetKindGroupInsufficientError`.
+3. Mixes train only: `dic_mix_ratio` maps kinds to multipliers from 0 to 1
+   (unlisted kinds use 1, unknown kinds are rejected); each kind keeps
+   `round(count x ratio)` records, at least one when the ratio is above 0.
+   Validation keeps the source distribution.
+4. Builds a `SplitManifest` whose `split_revision` hashes the final train and
+   validation content.
+
+Splitting and mixing use separate random generators derived from `int_seed`,
+so changing mix ratios never changes which groups are held out. Records keep
+their original order and their `meta`; the training modules remove `meta`
+before data reaches the trainer, and the run directory writes the split files.
+Arguments come from the caller (for example the train command after reading
+the training configuration); `dataset/` does not depend on `config/`.
+
+## Manifests
+
+`manifest/` holds one frozen, keyword-only dataclass per JSON description
+file. Each manifest records the hash of its upstream, so any exported model can
+be traced back to its data:
+
+```text
+DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── ExportManifest
+ data_revision       split_revision    model_id
+```
+
+| Module | Class | Describes | Written by |
+| --- | --- | --- | --- |
+| `manifest_base.py` | `ManifestBase` | Shared `to_dict`, `from_dict`, `write(str_file_path)`, `read(str_file_path)` | — |
+| `dataset_manifest.py` | `DatasetManifest` | One dataset JSON Lines file | `write_dataset` |
+| `split_manifest.py` | `SplitManifest` | The train/validation split of one training run | `PreparedDataset.from_dataset` |
+| `model_manifest.py` | `ModelManifest` | A trained LoRA adapter, its base model revision, data, split, settings and environment | Pending (training) |
+| `export_manifest.py` | `ExportManifest` | A merged GGUF file, its adapter, llama.cpp commit and quantization | Pending (export) |
+
+Every manifest has `format_version` first and `create_at` (UTC `datetime`)
+last. `ManifestBase` stores `datetime` fields as ISO 8601 text and Enum fields
+as their values; unknown keys fail in the constructor.
+
+`DatasetManifest` fields: `data_revision` (SHA-256 of the JSON Lines content,
+so the same records in the same order give the same revision), `source`
+(`synthesize:<synthesizer names>` or `import:<file name>`), `data_type`,
+`record_count`, `kind_counts`, `group_counts`, and `extra` for product values
+such as a prompt template version, which the Framework stores without
+interpreting. `DatasetManifest.compute_revision()` is the only place the
+revision is computed, and `verify(str_content)` raises
+`DatasetRevisionMismatchError` when content changed. Format version 2 replaces
+version 1 (`created_at`, `data_type_counts`, no `source` or `extra`), which can
+no longer be read.
+
+Errors live in `framework_common.errors.standalones.training`.
 
 ## Commands
 
@@ -96,7 +179,7 @@ parts, and calls the Framework command; the Framework declares no
 
 | Module | Function | Arguments | Status |
 | --- | --- | --- | --- |
-| `synthesize_command.py` | `run_synthesize_command(fnc_create_synthesizers)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset, prints a summary |
+| `synthesize_command.py` | `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset with the synthesizer names as source and `dic_extra` in the manifest, prints a summary |
 | `train_command.py` | `run_train_command()` | `--config` | Placeholder: parses arguments, logs an error and returns 1 |
 | `evaluate_command.py` | `run_evaluate_command()` | `--run` | Placeholder |
 | `export_command.py` | `run_export_command()` | `--run` | Placeholder |

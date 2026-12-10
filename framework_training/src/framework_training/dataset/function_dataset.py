@@ -1,27 +1,32 @@
-"""Write dataset records and their manifest to a dataset directory."""
+"""Write, import and read dataset directories with their manifests."""
 
-import hashlib
-import json
-from collections import Counter
 from collections.abc import Sequence
-from datetime import UTC, datetime
 from pathlib import Path
 
-from framework_training.dataset.dataset_record_base import DatasetRecordBase
+from framework_common.errors.standalones.training.dataset_data_type_mismatch_error import (
+    DatasetDataTypeMismatchError,
+)
+from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
+from framework_training.manifest.dataset_manifest import DatasetManifest
 
 STR_DATASET_FILE_NAME: str = "dataset.jsonl"
 STR_MANIFEST_FILE_NAME: str = "manifest.json"
-INT_MANIFEST_FORMAT_VERSION: int = 1
+STR_IMPORT_SOURCE_PREFIX: str = "import:"
 
 
-def write_dataset(
-    str_directory: str, lst_records: Sequence[DatasetRecordBase]
-) -> dict[str, object]:
+def write_dataset[TRecord: DatasetRecordBase](
+    str_directory: str,
+    lst_records: Sequence[TRecord],
+    str_source: str,
+    dic_extra: dict[str, object] | None = None,
+) -> DatasetManifest:
     """Write dataset.jsonl and manifest.json, then return the manifest.
 
-    The data revision is the SHA-256 of the JSON Lines content, so the same
-    records in the same order always produce the same revision. An existing
-    dataset file is never overwritten; FileExistsError is raised instead.
+    Every dataset used for training or evaluation must be written here, so its
+    revision is computed in one place. str_source tells where the records came
+    from; dic_extra holds product-specific values stored in the manifest. An
+    existing dataset file is never overwritten; FileExistsError is raised
+    instead.
     """
     if (Path(str_directory) / STR_DATASET_FILE_NAME).exists():
         raise FileExistsError(
@@ -29,28 +34,63 @@ def write_dataset(
         )
 
     _str_content: str = "".join(f"{_rec.to_json_line()}\n" for _rec in lst_records)
-    _dic_manifest: dict[str, object] = {
-        "format_version": INT_MANIFEST_FORMAT_VERSION,
-        "data_revision": hashlib.sha256(_str_content.encode("utf-8")).hexdigest(),
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "record_count": len(lst_records),
-        "data_type_counts": _count([_rec.data_type.value for _rec in lst_records]),
-        "kind_counts": _count([_rec.kind for _rec in lst_records]),
-        "group_counts": _count([_rec.group for _rec in lst_records]),
-    }
+    _dataset_manifest: DatasetManifest = DatasetManifest.from_records(
+        lst_records, _str_content, str_source, dic_extra
+    )
 
     Path(str_directory).mkdir(parents=True, exist_ok=True)
     (Path(str_directory) / STR_DATASET_FILE_NAME).write_text(
         _str_content, encoding="utf-8", newline="\n"
     )
-    (Path(str_directory) / STR_MANIFEST_FILE_NAME).write_text(
-        json.dumps(_dic_manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-        newline="\n",
+    _dataset_manifest.write(str(Path(str_directory) / STR_MANIFEST_FILE_NAME))
+    return _dataset_manifest
+
+
+def import_dataset[TRecord: DatasetRecordBase](
+    str_source_file: str,
+    str_directory: str,
+    typ_record: type[TRecord],
+    dic_extra: dict[str, object] | None = None,
+) -> DatasetManifest:
+    """Validate a hand-written JSON Lines file and write it as a standard dataset.
+
+    Each non-blank line must parse as typ_record. The source file stays where it
+    is for editing; the dataset directory receives the normalized content.
+    """
+    _lst_records: list[TRecord] = [
+        typ_record.from_json_line(_str_line)
+        for _str_line in Path(str_source_file).read_text(encoding="utf-8").splitlines()
+        if _str_line.strip()
+    ]
+    return write_dataset(
+        str_directory,
+        _lst_records,
+        f"{STR_IMPORT_SOURCE_PREFIX}{Path(str_source_file).name}",
+        dic_extra,
     )
-    return _dic_manifest
 
 
-def _count(lst_str_values: list[str]) -> dict[str, int]:
-    """Count values and return them sorted by name for a stable manifest."""
-    return dict(sorted(Counter(lst_str_values).items()))
+def read_dataset[TRecord: DatasetRecordBase](
+    str_directory: str, typ_record: type[TRecord]
+) -> tuple[DatasetManifest, list[TRecord]]:
+    """Read a dataset after checking its content against the manifest.
+
+    A missing manifest raises FileNotFoundError, a manifest whose data type
+    differs from typ_record raises DatasetDataTypeMismatchError before any
+    record is parsed, and changed content raises DatasetRevisionMismatchError.
+    """
+    _dataset_manifest: DatasetManifest = DatasetManifest.read(
+        str(Path(str_directory) / STR_MANIFEST_FILE_NAME)
+    )
+    if _dataset_manifest.data_type != typ_record.DATA_TYPE:
+        raise DatasetDataTypeMismatchError(
+            typ_record.DATA_TYPE, _dataset_manifest.data_type
+        )
+    _str_content: str = (
+        (Path(str_directory) / STR_DATASET_FILE_NAME).read_bytes().decode("utf-8")
+    )
+    _dataset_manifest.verify(_str_content)
+
+    return _dataset_manifest, [
+        typ_record.from_json_line(_str_line) for _str_line in _str_content.splitlines()
+    ]
