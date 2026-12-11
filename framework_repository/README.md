@@ -1,5 +1,7 @@
 # Framework Repository
 
+English · [繁體中文](../docs/readme/framework_repository/README.zh-TW.md)
+
 Reusable SQLAlchemy repository and transaction foundations for Python 3.13+.
 
 This package owns the shared SQLAlchemy version pin: `sqlalchemy==2.1.8` in

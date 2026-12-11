@@ -1,5 +1,7 @@
 # Framework Utility
 
+English · [繁體中文](../docs/readme/framework_utility/README.zh-TW.md)
+
 Shared runtime utilities for Python applications. Requires Python 3.13 or
 later.
 

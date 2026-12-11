@@ -1,5 +1,9 @@
 # Python Framework
 
+English · [繁體中文](docs/readme/README.zh-TW.md)
+
+[Documentation index](docs/README.md)
+
 Reusable Python application foundations. Maintained by Frankaze. Requires
 Python 3.13 or later.
 

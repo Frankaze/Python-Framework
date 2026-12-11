@@ -1,5 +1,7 @@
 # Framework Source
 
+English · [繁體中文](../docs/readme/framework_source/README.zh-TW.md)
+
 Shared configuration for external data sources. Requires Python 3.13 or later
 and has no third-party runtime dependencies.
 

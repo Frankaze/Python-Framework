@@ -1,5 +1,7 @@
 # Framework Tool
 
+English · [繁體中文](../docs/readme/framework_tool/README.zh-TW.md)
+
 Shared Python development tools for the Framework and its products (ILeague,
 IndicatorBlitz). This is a uv project without a package: it has no source code,
 is never imported, and only pins tool versions, shared rules, and check scripts.

@@ -1,5 +1,7 @@
 # Framework FastAPI
 
+English · [繁體中文](../docs/readme/framework_fastapi/README.zh-TW.md)
+
 Reusable controller and API model foundations for Python 3.13+.
 
 This package owns the shared FastAPI (`fastapi==0.162.2`) and Pydantic

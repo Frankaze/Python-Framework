@@ -1,5 +1,7 @@
 # Framework Training
 
+English · [繁體中文](../docs/readme/framework_training/README.zh-TW.md)
+
 Reusable LoRA fine-tuning package maintained by Frankaze. Requires Python 3.13
 or later.
 
