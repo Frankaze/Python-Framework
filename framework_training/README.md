@@ -170,6 +170,76 @@ no longer be read.
 
 Errors live in `framework_common.errors.standalones.training`.
 
+## Configuration
+
+`config/` is pure Python and reads two TOML files with the standard library
+`tomllib`. Every field is required and unknown keys are rejected, so a file
+always shows the complete experiment.
+
+| Module | Class or function | Describes |
+| --- | --- | --- |
+| `training_config.py` | `TrainingConfig` | One experiment: `model`, `data`, `trainer`; `compute_hash()` gives `ModelManifest.config_hash` |
+| `model_config.py` | `ModelConfig` | Base model identity and revision, quantization, compute dtype, LoRA settings |
+| `data_config.py` | `DataConfig` | `split_seed`, `validation_ratio`, `mix_ratio` (passed to `PreparedDataset.from_dataset`) and `max_length` |
+| `trainer_config.py` | `TrainerConfig` | Training seed, learning rate and schedule, epochs, batch size, gradient accumulation, warmup, gradient checkpointing, evaluation and save schedule |
+| `machine_config.py` | `MachineConfig` | This machine's `models_directory`, `datasets_directory`, `runs_directory` |
+| `function_config.py` | `read_training_config(str_file_path)`, `read_machine_config(str_file_path)` | Read, convert and validate the TOML files |
+
+`training.toml` holds the experiment and belongs in version control:
+
+```toml
+[model]
+base_model = "Qwen/Qwen3.5-2B"
+base_model_revision = "<commit>"
+quantization = "nf4"                 # none, int8, nf4, fp4
+double_quantization = true           # 4-bit quantization only
+compute_dtype = "bfloat16"           # float32, float16, bfloat16
+lora_r = 16
+lora_alpha = 32
+lora_dropout = 0.05
+lora_target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+[data]
+split_seed = 42
+validation_ratio = 0.34
+mix_ratio = { counter = 0.5 }        # may be {}
+max_length = 512                     # tokens; the trainer truncates
+
+[trainer]
+seed = 42
+learning_rate = 2e-4
+learning_rate_scheduler = "cosine"   # transformers scheduler type names
+learning_rate_scheduler_options = {} # extra arguments some schedules need
+num_epochs = 2
+batch_size = 1
+gradient_accumulation_steps = 8
+warmup_ratio = 0.05
+gradient_checkpointing = true
+eval_steps = 50
+save_steps = 50
+logging_steps = 10                   # not hashed
+save_total_limit = 3                 # not hashed
+```
+
+`local.toml` holds machine paths, stays out of version control, and has no
+sections:
+
+```toml
+models_directory = 'D:\HuggingFace\Models'
+datasets_directory = 'D:\Workspace\datasets'
+runs_directory = 'D:\Workspace\runs'
+```
+
+The base model loads from `models_directory` joined with the last segment of
+`base_model`. `TrainingConfig.compute_hash()` is the SHA-256 of canonical JSON
+(sorted keys, Enum values, a hash format version) without machine paths and
+without fields marked as observation only (`logging_steps`,
+`save_total_limit`), so the same experiment gives the same hash on every
+machine. Changing batch size or gradient accumulation changes the hash.
+Validation raises the `framework_common.errors.standalones.validation` errors.
+The quantization, compute dtype and learning rate scheduler Enums live in
+`framework_common.enums.training`.
+
 ## Commands
 
 `cli/` holds one module per command. Each `run_<name>_command()` parses its

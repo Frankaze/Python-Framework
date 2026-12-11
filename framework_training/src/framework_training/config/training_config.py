@@ -1,0 +1,89 @@
+"""Experiment settings of one training run and their reproducible hash."""
+
+import hashlib
+import json
+from dataclasses import dataclass, fields, is_dataclass
+from enum import Enum
+
+from framework_training.config.data_config import DataConfig
+from framework_training.config.model_config import ModelConfig
+from framework_training.config.trainer_config import (
+    STR_HASH_EXCLUDED_METADATA_KEY,
+    TrainerConfig,
+)
+
+INT_HASH_FORMAT_VERSION: int = 1
+STR_HASH_FORMAT_VERSION_KEY: str = "hash_format_version"
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrainingConfig:
+    """Group the model, data and trainer settings that define an experiment.
+
+    Every value that can change the trained adapter belongs here, so equal
+    hashes mean equal experiments. Machine paths live in MachineConfig and stay
+    out of the hash. Values are validated by function_config when read from
+    TOML.
+    """
+
+    # region Attributes
+
+    model: ModelConfig
+    data: DataConfig
+    trainer: TrainerConfig
+
+    # endregion Attributes
+
+    # region Public Methods
+
+    def compute_hash(self) -> str:
+        """Return the SHA-256 of the canonical JSON of the hashed settings.
+
+        Keys are sorted, Enum values are stored as their values, tuples as
+        lists, and fields marked with STR_HASH_EXCLUDED_METADATA_KEY are left
+        out. INT_HASH_FORMAT_VERSION is part of the payload, so a change to
+        these rules changes every hash instead of silently matching old ones.
+        """
+        _dic_payload: dict[str, object] = {
+            STR_HASH_FORMAT_VERSION_KEY: INT_HASH_FORMAT_VERSION,
+            **self._to_hash_dict(self),
+        }
+        return hashlib.sha256(
+            json.dumps(
+                _dic_payload,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            ).encode()
+        ).hexdigest()
+
+    # endregion Public Methods
+
+    # region Internal Methods
+
+    @classmethod
+    def _to_hash_dict(cls, obj_config: object) -> dict[str, object]:
+        """Return a config dataclass as JSON values without hash excluded fields."""
+        return {
+            _field.name: cls._to_hash_value(getattr(obj_config, _field.name))
+            for _field in fields(obj_config)
+            if not _field.metadata.get(STR_HASH_EXCLUDED_METADATA_KEY, False)
+        }
+
+    @classmethod
+    def _to_hash_value(cls, obj_value: object) -> object:
+        """Return nested configs, Enum values and tuples as JSON values."""
+        if is_dataclass(obj_value):
+            return cls._to_hash_dict(obj_value)
+        if isinstance(obj_value, Enum):
+            return obj_value.value
+        if isinstance(obj_value, tuple):
+            return [cls._to_hash_value(_obj_item) for _obj_item in obj_value]
+        if isinstance(obj_value, dict):
+            return {
+                _str_key: cls._to_hash_value(_obj_item)
+                for _str_key, _obj_item in obj_value.items()
+            }
+        return obj_value
+
+    # endregion Internal Methods
