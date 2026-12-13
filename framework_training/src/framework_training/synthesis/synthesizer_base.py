@@ -5,7 +5,9 @@ from abc import ABC, abstractmethod
 from framework_common.errors.standalones.validation.function_validation_error import (
     FunctionValidationNotImplementedError,
 )
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
 
 
 class SynthesizerBase[TRecord: DatasetRecordBase](ABC):

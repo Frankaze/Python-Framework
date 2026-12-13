@@ -6,7 +6,9 @@ from typing import ClassVar
 from framework_common.enums.training.enum_training_data_type import (
     EnumTrainingDataType,
 )
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
 
 
 @dataclass(frozen=True, kw_only=True)

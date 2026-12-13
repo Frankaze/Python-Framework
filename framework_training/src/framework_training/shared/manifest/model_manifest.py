@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from framework_training.manifest.manifest_base import ManifestBase
+from framework_training.shared.manifest.manifest_base import ManifestBase
 
 INT_FORMAT_VERSION: int = 1
 

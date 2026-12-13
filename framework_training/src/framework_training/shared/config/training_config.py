@@ -5,9 +5,9 @@ import json
 from dataclasses import dataclass, fields, is_dataclass
 from enum import Enum
 
-from framework_training.config.data_config import DataConfig
-from framework_training.config.model_config import ModelConfig
-from framework_training.config.trainer_config import (
+from framework_training.shared.config.data_config import DataConfig
+from framework_training.shared.config.model_config import ModelConfig
+from framework_training.shared.config.trainer_config import (
     STR_HASH_EXCLUDED_METADATA_KEY,
     TrainerConfig,
 )

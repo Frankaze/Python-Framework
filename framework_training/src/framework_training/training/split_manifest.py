@@ -4,7 +4,7 @@ import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 
-from framework_training.manifest.manifest_base import ManifestBase
+from framework_training.shared.manifest.manifest_base import ManifestBase
 
 INT_FORMAT_VERSION: int = 1
 STR_CONTENT_SEPARATOR: str = "\x00"

@@ -138,9 +138,9 @@ isolated ASGI application; no consuming application's endpoints are modified.
   returns the `Depends` for a route, router, or `Annotated` parameter.
   `audit_routes(app, set_str_excluded_paths)` raises at startup when an
   `APIRoute` has no `require()` dependency from this guard.
-- `ControllerBase(grd_access=None)` stores the guard; `_require_access(level)`
-  returns the guard's dependency and raises `RuntimeError` without a guard. The
-  guard stays optional until every consuming application passes one.
+- `ControllerBase(grd_access)` requires the application guard. Pass it to
+  `super().__init__(grd_access)` and use `_require_access(level)` on each
+  route or router.
 
 A guest below the level receives HTTP 401 `SIGN_IN_REQUIRED` with
 `WWW-Authenticate: Bearer`; a signed-in caller below it receives HTTP 403

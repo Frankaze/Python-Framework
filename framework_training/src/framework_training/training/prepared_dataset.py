@@ -22,15 +22,17 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationNotAllowedError,
     ValueValidationRangeError,
 )
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
-from framework_training.dataset.record.language_modeling_record import (
+from framework_training.shared.dataset.dataset_manifest import DatasetManifest
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
+from framework_training.shared.dataset.record.language_modeling_record import (
     LanguageModelingRecord,
 )
-from framework_training.dataset.record.prompt_completion_record import (
+from framework_training.shared.dataset.record.prompt_completion_record import (
     PromptCompletionRecord,
 )
-from framework_training.manifest.dataset_manifest import DatasetManifest
-from framework_training.manifest.split_manifest import SplitManifest
+from framework_training.training.split_manifest import SplitManifest
 
 INT_MINIMUM_GROUP_COUNT: int = 2
 FLT_DEFAULT_MIX_RATIO: float = 1.0

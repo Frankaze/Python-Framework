@@ -19,11 +19,11 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationRangeError,
     ValueValidationRequiredError,
 )
-from framework_training.config.data_config import DataConfig
-from framework_training.config.machine_config import MachineConfig
-from framework_training.config.model_config import ModelConfig
-from framework_training.config.trainer_config import TrainerConfig
-from framework_training.config.training_config import TrainingConfig
+from framework_training.shared.config.data_config import DataConfig
+from framework_training.shared.config.machine_config import MachineConfig
+from framework_training.shared.config.model_config import ModelConfig
+from framework_training.shared.config.trainer_config import TrainerConfig
+from framework_training.shared.config.training_config import TrainingConfig
 
 TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED: tuple[EnumTrainingQuantization, ...] = (
     EnumTrainingQuantization.NF4,

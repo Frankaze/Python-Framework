@@ -6,8 +6,10 @@ from pathlib import Path
 from framework_common.errors.standalones.training.dataset_data_type_mismatch_error import (
     DatasetDataTypeMismatchError,
 )
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
-from framework_training.manifest.dataset_manifest import DatasetManifest
+from framework_training.shared.dataset.dataset_manifest import DatasetManifest
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
 
 STR_DATASET_FILE_NAME: str = "dataset.jsonl"
 STR_MANIFEST_FILE_NAME: str = "manifest.json"

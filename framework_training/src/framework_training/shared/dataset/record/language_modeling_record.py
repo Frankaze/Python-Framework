@@ -10,8 +10,10 @@ from framework_common.enums.training.enum_training_data_type import (
 from framework_common.errors.standalones.validation.value_validation_error import (
     ValueValidationFormatError,
 )
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
-from framework_training.dataset.record.prompt_completion_record import (
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
+from framework_training.shared.dataset.record.prompt_completion_record import (
     PromptCompletionRecord,
 )
 

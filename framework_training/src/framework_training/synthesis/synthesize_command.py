@@ -4,9 +4,11 @@ import argparse
 import logging
 from collections.abc import Callable, Sequence
 
-from framework_training.dataset.function_dataset import write_dataset
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
-from framework_training.manifest.dataset_manifest import DatasetManifest
+from framework_training.shared.dataset.dataset_manifest import DatasetManifest
+from framework_training.shared.dataset.function_dataset import write_dataset
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
 from framework_training.synthesis.synthesizer_base import SynthesizerBase
 
 STR_SYNTHESIZE_SOURCE_PREFIX: str = "synthesize:"

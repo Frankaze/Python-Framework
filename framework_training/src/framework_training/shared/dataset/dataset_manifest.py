@@ -20,8 +20,10 @@ from framework_common.errors.standalones.training.dataset_revision_mismatch_erro
 from framework_common.errors.standalones.validation.value_validation_error import (
     ValueValidationRequiredError,
 )
-from framework_training.dataset.record.dataset_record_base import DatasetRecordBase
-from framework_training.manifest.manifest_base import ManifestBase
+from framework_training.shared.dataset.record.dataset_record_base import (
+    DatasetRecordBase,
+)
+from framework_training.shared.manifest.manifest_base import ManifestBase
 
 INT_FORMAT_VERSION: int = 2
 

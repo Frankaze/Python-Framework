@@ -31,9 +31,32 @@ to be synchronized.
   Modules that need them must not be imported by the base modules.
 - Consumers enable the extra only in the environment that actually trains.
 
+## Layout
+
+The top-level folders follow the four training steps, plus one folder for
+code that more than one step uses:
+
+```text
+framework_training/
+├── synthesis/    synthesizer_base, synthesize_command
+├── training/     prepared_dataset, split_manifest, train_command
+├── evaluation/   evaluate_command
+├── export/       export_manifest, export_command
+└── shared/
+    ├── dataset/   record/, function_dataset, dataset_manifest
+    ├── manifest/  manifest_base, model_manifest
+    ├── config/    training and machine configuration
+    └── run/       run_directory
+```
+
+- Code used by one step lives in that step's folder; code used by two or more
+  steps lives in `shared/`.
+- Steps import from `shared/` only, never from another step.
+- `shared/` never imports from a step.
+
 ## Dataset records
 
-`dataset/record/` holds one frozen dataclass per TRL dataset type. Each record is one
+`shared/dataset/record/` holds one frozen dataclass per TRL dataset type. Each record is one
 JSON Lines entry; field names match TRL so records need no renaming before
 training. The dataset type is identified by
 `framework_common.enums.training.enum_training_data_type.EnumTrainingDataType`,
@@ -87,7 +110,7 @@ numbers, or split train/validation data.
 
 ## Dataset files
 
-`dataset/function_dataset.py` is the only way datasets enter or leave disk, so
+`shared/dataset/function_dataset.py` is the only way datasets enter or leave disk, so
 the data revision is computed in one place:
 
 - `write_dataset(str_directory, lst_records, str_source, dic_extra=None)`:
@@ -109,7 +132,7 @@ A dataset holds exactly one data type and at least one record.
 
 ## Prepared datasets
 
-`dataset/prepared_dataset.py` defines `PreparedDataset`, the records actually
+`training/prepared_dataset.py` defines `PreparedDataset`, the records actually
 fed to one training run. `PreparedDataset.from_dataset(dataset_manifest,
 lst_records, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
 
@@ -132,12 +155,14 @@ so changing mix ratios never changes which groups are held out. Records keep
 their original order and their `meta`; the training modules remove `meta`
 before data reaches the trainer, and the run directory writes the split files.
 Arguments come from the caller (for example the train command after reading
-the training configuration); `dataset/` does not depend on `config/`.
+the training configuration); `PreparedDataset` does not read the
+configuration itself.
 
 ## Manifests
 
-`manifest/` holds one frozen, keyword-only dataclass per JSON description
-file. Each manifest records the hash of its upstream, so any exported model can
+Each manifest is one frozen, keyword-only dataclass per JSON description
+file, kept with the step that writes it or in `shared/` when several steps
+read it. Each manifest records the hash of its upstream, so any exported model can
 be traced back to its data:
 
 ```text
@@ -147,11 +172,11 @@ DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── Export
 
 | Module | Class | Describes | Written by |
 | --- | --- | --- | --- |
-| `manifest_base.py` | `ManifestBase` | Shared `to_dict`, `from_dict`, `write(str_file_path)`, `read(str_file_path)` | — |
-| `dataset_manifest.py` | `DatasetManifest` | One dataset JSON Lines file | `write_dataset` |
-| `split_manifest.py` | `SplitManifest` | The train/validation split of one training run | `PreparedDataset.from_dataset` |
-| `model_manifest.py` | `ModelManifest` | A trained LoRA adapter, its base model revision, data, split, settings and environment | Pending (training) |
-| `export_manifest.py` | `ExportManifest` | A merged GGUF file, its adapter, llama.cpp commit and quantization | Pending (export) |
+| `shared/manifest/manifest_base.py` | `ManifestBase` | Shared `to_dict`, `from_dict`, `write(str_file_path)`, `read(str_file_path)` | — |
+| `shared/dataset/dataset_manifest.py` | `DatasetManifest` | One dataset JSON Lines file | `write_dataset` |
+| `training/split_manifest.py` | `SplitManifest` | The train/validation split of one training run | `PreparedDataset.from_dataset` |
+| `shared/manifest/model_manifest.py` | `ModelManifest` | A trained LoRA adapter, its base model revision, data, split, settings and environment | Pending (training) |
+| `export/export_manifest.py` | `ExportManifest` | A merged GGUF file, its adapter, llama.cpp commit and quantization | Pending (export) |
 
 Every manifest has `format_version` first and `create_at` (UTC `datetime`)
 last. `ManifestBase` stores `datetime` fields as ISO 8601 text and Enum fields
@@ -172,7 +197,7 @@ Errors live in `framework_common.errors.standalones.training`.
 
 ## Configuration
 
-`config/` is pure Python and reads two TOML files with the standard library
+`shared/config/` is pure Python and reads two TOML files with the standard library
 `tomllib`. Every field is required and unknown keys are rejected, so a file
 always shows the complete experiment.
 
@@ -222,12 +247,13 @@ save_total_limit = 3                 # not hashed
 ```
 
 `local.toml` holds machine paths, stays out of version control, and has no
-sections:
+sections. Base models are shared by every project and only read, while
+datasets and runs belong to one project:
 
 ```toml
 models_directory = 'D:\HuggingFace\Models'
-datasets_directory = 'D:\Workspace\datasets'
-runs_directory = 'D:\Workspace\runs'
+datasets_directory = '<data root>\ILeague\datasets'
+runs_directory = '<data root>\ILeague\runs'
 ```
 
 The base model loads from `models_directory` joined with the last segment of
@@ -240,9 +266,50 @@ Validation raises the `framework_common.errors.standalones.validation` errors.
 The quantization, compute dtype and learning rate scheduler Enums live in
 `framework_common.enums.training`.
 
+## Run directories
+
+`shared/run/run_directory.py` holds `RunDirectory`, which names every file of one
+training run. A run lives at `<runs_directory>/<run_id>`:
+
+```text
+<time>-<base model>-<project>-<scope>-<input hash>
+20261220-2130-qwen3.5-2b-ileague-bp-recommend-a0957350
+```
+
+| Part | Source |
+| --- | --- |
+| Time | Local time, `YYYYMMDD-HHmm` |
+| Base model | Last segment of `ModelConfig.base_model`, lowercase |
+| Project | Supplied by the consumer, such as `ileague` |
+| Scope | The dataset name, named by purpose such as `bp-recommend`; its contents are tracked by `kind_counts` and `data_revision` |
+| Input hash | First 8 characters of `RunDirectory.compute_input_hash(config_hash, data_revision)`, so it changes when either the settings or the data change |
+
+Project and scope take 1 to 40 lowercase letters, digits and hyphens; the
+base model part also allows dots. The run ID is also the `model_id` of the
+adapter the run trains.
+
+`RunDirectory.create(...)` creates the run directory and raises
+`FileExistsError` when it already exists; `RunDirectory.open(...)` opens an
+existing run. Each step writes into its own subdirectory, and file names are
+added when the code that writes them is implemented:
+
+```text
+<run_id>/
+└── train/
+    ├── config.toml        copy of the training TOML file
+    ├── split.json         SplitManifest
+    ├── train.jsonl
+    └── validation.jsonl
+```
+
+`evaluations/` and `exports/` follow when evaluation and export are
+implemented. The class only builds paths and creates the run directory; each
+file's owner writes its content and creates subdirectories as needed. Base
+model files are only read, never written.
+
 ## Commands
 
-`cli/` holds one module per command. Each `run_<name>_command()` parses its
+Each step folder holds its command module. Each `run_<name>_command()` parses its
 arguments (defaulting to the process arguments), returns a process exit code,
 and leaves logging configuration to the consuming entry point. Consumers write
 a thin entry function that configures logging, supplies project-specific
@@ -251,10 +318,10 @@ parts, and calls the Framework command; the Framework declares no
 
 | Module | Function | Arguments | Status |
 | --- | --- | --- | --- |
-| `synthesize_command.py` | `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset with the synthesizer names as source and `dic_extra` in the manifest, prints a summary |
-| `train_command.py` | `run_train_command()` | `--config` | Placeholder: parses arguments, logs an error and returns 1 |
-| `evaluate_command.py` | `run_evaluate_command()` | `--run` | Placeholder |
-| `export_command.py` | `run_export_command()` | `--run` | Placeholder |
+| `synthesis/synthesize_command.py` | `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset with the synthesizer names as source and `dic_extra` in the manifest, prints a summary |
+| `training/train_command.py` | `run_train_command()` | `--config` | Placeholder: parses arguments, logs an error and returns 1 |
+| `evaluation/evaluate_command.py` | `run_evaluate_command()` | `--run` | Placeholder |
+| `export/export_command.py` | `run_export_command()` | `--run` | Placeholder |
 
 `fnc_create_synthesizers` is a callback supplied by the consumer; it builds the
 synthesizers and their services, so the Framework never knows about project
