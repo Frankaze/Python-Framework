@@ -5,6 +5,9 @@ from dataclasses import dataclass
 from framework_common.enums.training.enum_training_compute_dtype import (
     EnumTrainingComputeDtype,
 )
+from framework_common.enums.training.enum_training_lora_target_module import (
+    EnumTrainingLoraTargetModule,
+)
 from framework_common.enums.training.enum_training_quantization import (
     EnumTrainingQuantization,
 )
@@ -18,7 +21,8 @@ class ModelConfig:
     base_model_revision pins its exact commit; the local copy's location
     belongs to MachineConfig. double_quantization applies only to 4-bit
     quantization. lora_target_modules names the text layers that receive the
-    adapter. Values are validated by function_config when read from TOML.
+    adapter; each member lists the architectures that contain it, and the
+    train command checks them against the base model's config.json. Values are validated by function_config when read from TOML.
     """
 
     # region Attributes
@@ -31,6 +35,6 @@ class ModelConfig:
     lora_r: int
     lora_alpha: int
     lora_dropout: float
-    lora_target_modules: tuple[str, ...]
+    lora_target_modules: tuple[EnumTrainingLoraTargetModule, ...]
 
     # endregion Attributes

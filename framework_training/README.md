@@ -46,6 +46,7 @@ framework_training/
     ├── dataset/   record/, function_dataset, dataset_manifest
     ├── manifest/  manifest_base, model_manifest
     ├── config/    training and machine configuration
+    ├── model/     function_base_model
     └── run/       run_directory
 ```
 
@@ -217,7 +218,7 @@ always shows the complete experiment.
 | --- | --- | --- |
 | `training_config.py` | `TrainingConfig` | One experiment: `model`, `data`, `trainer`; `compute_hash()` gives `ModelManifest.config_hash` |
 | `model_config.py` | `ModelConfig` | Base model identity and revision, quantization, compute dtype, LoRA settings |
-| `data_config.py` | `DataConfig` | `split_seed`, `validation_ratio`, `mix_ratio` (passed to `PreparedDataset.from_dataset`) and `max_length` |
+| `data_config.py` | `DataConfig` | `split_seed`, `validation_ratio`, `mix_ratio` (passed to `PreparedDataset.from_dataset`), `max_length` and `chat_template_options` |
 | `trainer_config.py` | `TrainerConfig` | Training seed, learning rate and schedule, epochs, batch size, gradient accumulation, warmup, gradient checkpointing, evaluation and save schedule |
 | `machine_config.py` | `MachineConfig` | This machine's `models_directory`, `datasets_directory`, `runs_directory`; `get_base_model_directory(str_base_model)` |
 | `function_config.py` | `read_training_config(str_file_path)`, `read_machine_config(str_file_path)` | Read, convert and validate the TOML files |
@@ -234,13 +235,19 @@ compute_dtype = "bfloat16"           # float32, float16, bfloat16
 lora_r = 16
 lora_alpha = 32
 lora_dropout = 0.05
-lora_target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+# Qwen3.5 text linear layers: full attention, linear attention, MLP
+lora_target_modules = [
+    "q_proj", "k_proj", "v_proj", "o_proj",
+    "in_proj_qkv", "in_proj_z", "in_proj_a", "in_proj_b", "out_proj",
+    "gate_proj", "up_proj", "down_proj",
+]
 
 [data]
 split_seed = 42
 validation_ratio = 0.34
 mix_ratio = { counter = 0.5 }        # may be {}
 max_length = 512                     # tokens; the trainer truncates
+chat_template_options = { enable_thinking = false }  # template variables; may be {}
 
 [trainer]
 seed = 42
@@ -276,8 +283,32 @@ without fields marked as observation only (`logging_steps`,
 `save_total_limit`), so the same experiment gives the same hash on every
 machine. Changing batch size or gradient accumulation changes the hash.
 Validation raises the `framework_common.errors.standalones.validation` errors.
-The quantization, compute dtype and learning rate scheduler Enums live in
-`framework_common.enums.training`.
+`shared/model/function_base_model.py` holds `verify_base_model_revision(str_directory,
+str_expected_revision)`. `hf download --revision <commit> --local-dir <directory>`
+writes one `.metadata` file per downloaded file under
+`.cache/huggingface/download/`, and its first line is the source commit. The
+check passes only when every file records `base_model_revision`; a copy
+without these files raises `FileNotFoundError` with the download command, and
+other or mixed commits raise `BaseModelRevisionMismatchError`.
+`verify_chat_template_options(str_directory, dic_options)` checks that every
+`chat_template_options` name appears as a whole word in the base model's
+`chat_template.jinja`, because `apply_chat_template` silently ignores
+variables its template never reads; a missing name raises
+`ValueValidationError`. The names belong to the template, not the Framework,
+so they are plain strings rather than an Enum. Qwen3.5 4B and 9B think by
+default and need `enable_thinking = false` for data without reasoning.
+`verify_lora_target_modules(str_directory, tpl_enm_modules)` reads the
+architecture from `config.json` without loading weights; an unknown
+architecture or a module it does not contain raises
+`ValueValidationNotAllowedError` with the allowed values.
+The quantization, compute dtype, learning rate scheduler, model architecture
+and LoRA target module Enums live in `framework_common.enums.training`.
+`EnumTrainingModelArchitecture` values are the `model_type` of a base model's
+`config.json` (`qwen3`, `qwen3_5`). Each `EnumTrainingLoraTargetModule` member
+carries the architectures that contain it, like `EnumCurrency` carries its
+currency type: the 12 text linear layers of Qwen3.5, seven of which Qwen3
+shares. Members exist only for architectures actually trained; a new
+architecture marks the names it shares and adds only the missing ones.
 
 ## Run directories
 
@@ -347,7 +378,10 @@ the run scope. The command:
 
 1. Checks the dataset name with the run scope rules, then reads both
    configuration files.
-2. Checks that the base model directory exists.
+2. Checks that the base model directory exists, that its download metadata
+   records `base_model_revision`, that its chat template uses every
+   `chat_template_options` name, and that its architecture contains every
+   `lora_target_modules` name.
 3. Reads the dataset manifest, picks the record class for its data type,
    reads and verifies the dataset, then splits it with `[data]` settings.
 4. Creates the run directory with `TrainingConfig.compute_hash()` and the

@@ -32,6 +32,7 @@ framework_training/
     ├── dataset/   record/, function_dataset, dataset_manifest
     ├── manifest/  manifest_base, model_manifest
     ├── config/    訓練與本機設定
+    ├── model/     function_base_model
     └── run/       run_directory
 ```
 
@@ -112,7 +113,7 @@ DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── Export
 | --- | --- | --- |
 | `training_config.py` | `TrainingConfig` | 單次實驗：`model`、`data`、`trainer`；`compute_hash()` 產生 `ModelManifest.config_hash` |
 | `model_config.py` | `ModelConfig` | 基模名稱與 revision、量化、計算精度、LoRA 設定 |
-| `data_config.py` | `DataConfig` | `split_seed`、`validation_ratio`、`mix_ratio`（傳給 `PreparedDataset.from_dataset`）與 `max_length` |
+| `data_config.py` | `DataConfig` | `split_seed`、`validation_ratio`、`mix_ratio`（傳給 `PreparedDataset.from_dataset`）、`max_length` 與 `chat_template_options` |
 | `trainer_config.py` | `TrainerConfig` | 訓練 seed、學習率與排程、epoch、batch size、梯度累積、warmup、gradient checkpointing、評估與存檔間隔 |
 | `machine_config.py` | `MachineConfig` | 本機的 `models_directory`、`datasets_directory`、`runs_directory`；`get_base_model_directory(str_base_model)` |
 | `function_config.py` | `read_training_config(str_file_path)`、`read_machine_config(str_file_path)` | 讀取、轉換並驗證 TOML |
@@ -125,7 +126,9 @@ datasets_directory = '<data root>\ILeague\datasets'
 runs_directory = '<data root>\ILeague\runs'
 ```
 
-`MachineConfig.get_base_model_directory()` 以 `models_directory` 加上 `base_model` 最後一段組出基模路徑，保留原大小寫（`Qwen3.5-2B`）；run ID 則使用小寫。`TrainingConfig.compute_hash()` 對 canonical JSON（排序 key、Enum 取值、含 hash 格式版本）計算 SHA-256，不含本機路徑，也不含只供觀察的欄位（`logging_steps`、`save_total_limit`），因此同一實驗在每台電腦得到相同 hash。改 batch size 或梯度累積會改變 hash。驗證錯誤使用 `framework_common.errors.standalones.validation`；量化、計算精度與學習率排程的 Enum 位於 `framework_common.enums.training`。
+`MachineConfig.get_base_model_directory()` 以 `models_directory` 加上 `base_model` 最後一段組出基模路徑，保留原大小寫（`Qwen3.5-2B`）；run ID 則使用小寫。`TrainingConfig.compute_hash()` 對 canonical JSON（排序 key、Enum 取值、含 hash 格式版本）計算 SHA-256，不含本機路徑，也不含只供觀察的欄位（`logging_steps`、`save_total_limit`），因此同一實驗在每台電腦得到相同 hash。改 batch size 或梯度累積會改變 hash。驗證錯誤使用 `framework_common.errors.standalones.validation`；量化、計算精度、學習率排程、模型架構與 LoRA 目標模組的 Enum 位於 `framework_common.enums.training`。`EnumTrainingModelArchitecture` 的值是基模 `config.json` 的 `model_type`（`qwen3`、`qwen3_5`）。`EnumTrainingLoraTargetModule` 每個成員都帶有包含它的架構，寫法同 `EnumCurrency` 帶貨幣類型：共 12 個 Qwen3.5 文字線性層，其中 7 個 Qwen3 也有。只收錄實際訓練過的架構；加入新架構時，共用的名稱補上標記，沒有的才新增成員。
+
+`shared/model/function_base_model.py` 的 `verify_base_model_revision(str_directory, str_expected_revision)` 檢查基模版本。`hf download --revision <commit> --local-dir <directory>` 會在 `.cache/huggingface/download/` 為每個下載檔寫一個 `.metadata`，第一行是來源 commit。所有檔案都記錄 `base_model_revision` 才通過；沒有這些檔案時拋出 `FileNotFoundError` 並附上下載指令，commit 不同或不一致時拋出 `BaseModelRevisionMismatchError`。`verify_chat_template_options(str_directory, dic_options)` 檢查 `chat_template_options` 的每個名稱都以完整單字出現在基模的 `chat_template.jinja`，因為 `apply_chat_template` 會靜默忽略模板沒用到的變數；找不到時拋出 `ValueValidationError`。名稱屬於模板而非框架，所以用字串而不用 Enum。Qwen3.5 的 4B、9B 預設開啟思考，資料不含推理內容時需設 `enable_thinking = false`。`verify_lora_target_modules(str_directory, tpl_enm_modules)` 從 `config.json` 讀取架構，不載入權重；架構未知或不含某模組時拋出 `ValueValidationNotAllowedError` 並附上允許值。
 
 ## Run 資料夾
 
@@ -175,7 +178,7 @@ runs_directory = '<data root>\ILeague\runs'
 `run_train_command` 的專案名稱（例如 `ileague`）由消費端傳入。`--config` 為 `training.toml`，`--machine` 為 `local.toml`，`--dataset` 為 `datasets_directory` 下的資料夾名稱，同時是 run 的範圍。流程：
 
 1. 依 run 範圍規則檢查資料集名稱，再讀取兩份設定。
-2. 確認基模資料夾存在。
+2. 確認基模資料夾存在、下載紀錄的 revision 等於 `base_model_revision`，對話模板用到每個 `chat_template_options` 名稱，且架構包含每個 `lora_target_modules` 名稱。
 3. 讀 dataset manifest，依資料類型選紀錄類別，讀取並驗證資料集，再依 `[data]` 切分。
 4. 以 `TrainingConfig.compute_hash()` 與 `data_revision` 建立 run 資料夾。
 5. 將 `training.toml` 原樣複製為 `train/config.toml`，並寫出切分結果。

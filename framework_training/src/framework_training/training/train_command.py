@@ -22,6 +22,11 @@ from framework_training.shared.dataset.function_dataset import (
 from framework_training.shared.dataset.record.dataset_record_base import (
     DatasetRecordBase,
 )
+from framework_training.shared.model.function_base_model import (
+    verify_base_model_revision,
+    verify_chat_template_options,
+    verify_lora_target_modules,
+)
 from framework_training.shared.run.run_directory import RunDirectory
 from framework_training.training.prepared_dataset import (
     DIC_TYP_RECORD_BY_DATA_TYPE,
@@ -58,6 +63,15 @@ def run_train_command(
             raise FileNotFoundError(
                 f"Base model directory {_str_base_model_directory} does not exist."
             )
+        verify_base_model_revision(
+            _str_base_model_directory, _training_config.model.base_model_revision
+        )
+        verify_chat_template_options(
+            _str_base_model_directory, _training_config.data.chat_template_options
+        )
+        verify_lora_target_modules(
+            _str_base_model_directory, _training_config.model.lora_target_modules
+        )
 
         _prepared_dataset: PreparedDataset = _prepare_dataset(
             _training_config,
