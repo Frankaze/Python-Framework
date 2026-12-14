@@ -11,13 +11,13 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationCharacterSetError,
     ValueValidationLengthError,
 )
+from framework_training.shared.config.machine_config import STR_BASE_MODEL_SEPARATOR
 
 STR_NAME_CHARACTER_SET: str = "abcdefghijklmnopqrstuvwxyz0123456789-"
 STR_BASE_MODEL_CHARACTER_SET: str = STR_NAME_CHARACTER_SET + "."
 INT_NAME_MINIMUM_LENGTH: int = 1
 INT_NAME_MAXIMUM_LENGTH: int = 40
 STR_NAME_LENGTH_UNIT: str = "characters"
-STR_BASE_MODEL_SEPARATOR: str = "/"
 STR_RUN_ID_TIME_FORMAT: str = "%Y%m%d-%H%M"
 STR_INPUT_HASH_SEPARATOR: str = "\x00"
 INT_RUN_ID_HASH_LENGTH: int = 8
@@ -110,7 +110,7 @@ class RunDirectory:
             "str_base_model", _str_base_model_name, STR_BASE_MODEL_CHARACTER_SET
         )
         cls._validate_name("str_project", str_project, STR_NAME_CHARACTER_SET)
-        cls._validate_name("str_scope", str_scope, STR_NAME_CHARACTER_SET)
+        cls.validate_scope(str_scope)
 
         _str_input_hash: str = cls.compute_input_hash(
             str_config_hash, str_data_revision
@@ -136,6 +136,15 @@ class RunDirectory:
         if not _path_directory.is_dir():
             raise FileNotFoundError(str(_path_directory))
         return cls(run_id=str_run_id, directory=str(_path_directory))
+
+    @classmethod
+    def validate_scope(cls, str_scope: str) -> None:
+        """Check a scope with the rules create applies, before anything is read.
+
+        The train command uses the scope as a dataset directory name, so a
+        name such as ../other is rejected before it reaches the file system.
+        """
+        cls._validate_name("str_scope", str_scope, STR_NAME_CHARACTER_SET)
 
     @staticmethod
     def compute_input_hash(str_config_hash: str, str_data_revision: str) -> str:

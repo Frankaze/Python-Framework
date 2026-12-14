@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from inspect import signature
+from pathlib import Path
 from typing import Self
 
 from framework_common.enums.training.enum_training_data_type import (
@@ -32,25 +33,28 @@ from framework_training.shared.dataset.record.language_modeling_record import (
 from framework_training.shared.dataset.record.prompt_completion_record import (
     PromptCompletionRecord,
 )
+from framework_training.shared.run.run_directory import RunDirectory
 from framework_training.training.split_manifest import SplitManifest
 
 INT_MINIMUM_GROUP_COUNT: int = 2
 FLT_DEFAULT_MIX_RATIO: float = 1.0
 STR_SPLIT_RANDOM_SUFFIX: str = "split"
 STR_MIX_RANDOM_SUFFIX: str = "mix"
-TPL_ENM_SUPPORTED_DATA_TYPES: tuple[EnumTrainingDataType, ...] = (
-    EnumTrainingDataType.LANGUAGE_MODELING,
-    EnumTrainingDataType.PROMPT_COMPLETION,
-)
+DIC_TYP_RECORD_BY_DATA_TYPE: dict[EnumTrainingDataType, type[DatasetRecordBase]] = {
+    EnumTrainingDataType.LANGUAGE_MODELING: LanguageModelingRecord,
+    EnumTrainingDataType.PROMPT_COMPLETION: PromptCompletionRecord,
+}
+STR_MIX_RATIO_EXPECTED: str = "at least one kind above 0"
 
 
 @dataclass(frozen=True, kw_only=True)
 class PreparedDataset:
     """Hold the records actually fed to one training run and how they were split.
 
-    Records stay in memory and keep meta for tracing; the training modules
-    remove meta before data reaches the trainer, and the run directory writes
-    split.json, train.jsonl and validation.jsonl.
+    Records keep meta for tracing, both in memory and in the files written by
+    write; the training modules remove meta before data reaches the trainer.
+    DIC_TYP_RECORD_BY_DATA_TYPE lists the supported data types and the record
+    class that reads each of them.
     """
 
     # region Attributes
@@ -109,6 +113,14 @@ class PreparedDataset:
             _str_kind: (dic_mix_ratio or {}).get(_str_kind, FLT_DEFAULT_MIX_RATIO)
             for _str_kind in dataset_manifest.kind_counts
         }
+        if not any(_flt_ratio > 0 for _flt_ratio in _dic_mix_ratio.values()):
+            raise ValueValidationError(
+                obj_field=signature(PreparedDataset.from_dataset).parameters[
+                    "dic_mix_ratio"
+                ],
+                obj_expected=STR_MIX_RATIO_EXPECTED,
+                obj_actual=dic_mix_ratio,
+            )
         _lst_train_records = cls._mix_train_by_kind(
             _lst_train_records,
             _dic_mix_ratio,
@@ -130,9 +142,43 @@ class PreparedDataset:
             validation_records=_lst_validation_records,
         )
 
+    def write(self, run_directory: RunDirectory) -> None:
+        """Write train.jsonl, validation.jsonl and then split.json into train/.
+
+        The JSON Lines files hold exactly the content split_revision was
+        computed from, meta included, so the revision can be checked later.
+        split.json is written last, so its presence means both data files are
+        complete. Raises FileExistsError before writing anything when any of
+        the three files already exists.
+        """
+        _tpl_str_file_paths: tuple[str, ...] = (
+            run_directory.train_file_path,
+            run_directory.validation_file_path,
+            run_directory.split_manifest_file_path,
+        )
+        for _str_file_path in _tpl_str_file_paths:
+            if Path(_str_file_path).exists():
+                raise FileExistsError(f"{_str_file_path} already exists.")
+
+        Path(run_directory.train_directory).mkdir(parents=True, exist_ok=True)
+        for _str_file_path, _lst_records in (
+            (run_directory.train_file_path, self.train_records),
+            (run_directory.validation_file_path, self.validation_records),
+        ):
+            with Path(_str_file_path).open(
+                "x", encoding="utf-8", newline="\n"
+            ) as _file:
+                _file.write(self._to_json_lines(_lst_records))
+        self.split_manifest.write(run_directory.split_manifest_file_path)
+
     # endregion Public Methods
 
     # region Internal Methods
+
+    @staticmethod
+    def _to_json_lines(lst_records: list[PromptCompletionRecord]) -> str:
+        """Return records as JSON Lines content, one LF-terminated line each."""
+        return "".join(f"{_rec.to_json_line()}\n" for _rec in lst_records)
 
     @staticmethod
     def _validate_arguments(
@@ -142,13 +188,13 @@ class PreparedDataset:
         dic_mix_ratio: dict[str, float] | None,
     ) -> None:
         """Reject unsupported data types, mismatched records and invalid ratios."""
-        if dataset_manifest.data_type not in TPL_ENM_SUPPORTED_DATA_TYPES:
+        if dataset_manifest.data_type not in DIC_TYP_RECORD_BY_DATA_TYPE:
             raise ValueValidationNotAllowedError(
                 obj_field=signature(PreparedDataset.from_dataset).parameters[
                     "dataset_manifest"
                 ],
                 obj_actual=dataset_manifest.data_type,
-                tpl_allowed_values=TPL_ENM_SUPPORTED_DATA_TYPES,
+                tpl_allowed_values=tuple(DIC_TYP_RECORD_BY_DATA_TYPE),
             )
         if len(lst_records) != dataset_manifest.record_count:
             raise ValueValidationError(
@@ -285,8 +331,8 @@ class PreparedDataset:
         """Describe the final split with a revision of its serialized content."""
         return SplitManifest(
             split_revision=SplitManifest.compute_revision(
-                "".join(f"{_rec.to_json_line()}\n" for _rec in lst_train_records),
-                "".join(f"{_rec.to_json_line()}\n" for _rec in lst_validation_records),
+                PreparedDataset._to_json_lines(lst_train_records),
+                PreparedDataset._to_json_lines(lst_validation_records),
             ),
             data_revision=dataset_manifest.data_revision,
             seed=int_seed,

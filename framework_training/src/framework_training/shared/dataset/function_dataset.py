@@ -72,6 +72,15 @@ def import_dataset[TRecord: DatasetRecordBase](
     )
 
 
+def read_dataset_manifest(str_directory: str) -> DatasetManifest:
+    """Read only the manifest of a dataset directory.
+
+    Callers use it to learn the data type before choosing the record class
+    for read_dataset. A missing manifest raises FileNotFoundError.
+    """
+    return DatasetManifest.read(str(Path(str_directory) / STR_MANIFEST_FILE_NAME))
+
+
 def read_dataset[TRecord: DatasetRecordBase](
     str_directory: str, typ_record: type[TRecord]
 ) -> tuple[DatasetManifest, list[TRecord]]:
@@ -81,9 +90,7 @@ def read_dataset[TRecord: DatasetRecordBase](
     differs from typ_record raises DatasetDataTypeMismatchError before any
     record is parsed, and changed content raises DatasetRevisionMismatchError.
     """
-    _dataset_manifest: DatasetManifest = DatasetManifest.read(
-        str(Path(str_directory) / STR_MANIFEST_FILE_NAME)
-    )
+    _dataset_manifest: DatasetManifest = read_dataset_manifest(str_directory)
     if _dataset_manifest.data_type != typ_record.DATA_TYPE:
         raise DatasetDataTypeMismatchError(
             typ_record.DATA_TYPE, _dataset_manifest.data_type

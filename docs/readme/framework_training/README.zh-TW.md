@@ -67,6 +67,7 @@ framework_training/
 
 - `write_dataset(str_directory, lst_records, str_source, dic_extra=None)` 寫入 UTF-8、LF 的 `dataset.jsonl` 及 `manifest.json`，回傳 `DatasetManifest`。已有 `dataset.jsonl` 時拋出 `FileExistsError`。
 - `import_dataset(str_source_file, str_directory, typ_record, dic_extra=None)` 解析手寫 JSON Lines，略過空白行，再以 `import:<file name>` 寫出正規化副本。手寫來源可繼續編輯。
+- `read_dataset_manifest(str_directory)` 只讀 `manifest.json`，讓呼叫者先得知資料類型再選紀錄類別。
 - `read_dataset(str_directory, typ_record)` 讀 manifest，以原始位元組重算 revision，回傳 manifest 與紀錄。類型不同在解析前拋出 `DatasetDataTypeMismatchError`，內容異動拋出 `DatasetRevisionMismatchError`。
 
 ## 訓練用資料集
@@ -75,10 +76,12 @@ framework_training/
 
 1. 將 LanguageModeling 轉為 PromptCompletion，原有 PromptCompletion 原樣使用，其餘會拋出 `ValueValidationNotAllowedError`。
 2. 各 kind 按 group 切分。驗證側保留 `round(group count x flt_validation_ratio)` 組，兩側至少各一組，同組只在一側。少於兩組拋出 `DatasetKindGroupInsufficientError`。
-3. 只對訓練集套用 `dic_mix_ratio`。倍率為 0 到 1，未列的 kind 用 1，未知 kind 會拒絕。取 `round(count x ratio)` 筆，倍率大於零時至少保留一筆。驗證集保留原分布。
+3. 只對訓練集套用 `dic_mix_ratio`。倍率為 0 到 1，未列的 kind 用 1，未知 kind 會拒絕。取 `round(count x ratio)` 筆，倍率大於零時至少保留一筆。至少要有一個 kind 大於 0，訓練集不會是空的。驗證集保留原分布。
 4. 產生 `SplitManifest`，`split_revision` 根據最終訓練和驗證內容計算。
 
-切分和混合使用由同一 seed 衍生的獨立亂數產生器，改混合比例不影響驗證分組。保留紀錄的原始順序和 `meta`。訓練模組在送 trainer 前移除 `meta`，run 目錄寫入切分檔。參數由呼叫者傳入，`PreparedDataset` 不自行讀取設定。
+切分和混合使用由同一 seed 衍生的獨立亂數產生器，改混合比例不影響驗證分組。保留紀錄的原始順序和 `meta`。訓練模組在送 trainer 前移除 `meta`。`DIC_TYP_RECORD_BY_DATA_TYPE` 列出支援的資料類型及讀取它的紀錄類別。參數由呼叫者傳入，`PreparedDataset` 不自行讀取設定。
+
+`write(run_directory)` 在 run 的 `train/` 先寫 `train.jsonl`、`validation.jsonl`（UTF-8、LF、含 `meta`，與計算 `split_revision` 的內容完全相同），最後寫 `split.json`，因此有 `split.json` 就代表兩份資料檔已完整。三個檔案任一已存在時，在寫入任何檔案前拋出 `FileExistsError`。從 run 讀回 PreparedDataset 等有步驟需要時才實作。
 
 ## Manifest
 
@@ -97,7 +100,7 @@ DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── Export
 | `shared/manifest/model_manifest.py` | `ModelManifest` | LoRA adapter、基礎模型 revision、資料、切分、設定和環境 | 訓練功能待實作 |
 | `export/export_manifest.py` | `ExportManifest` | 合併過的 GGUF、adapter、llama.cpp commit 和量化 | 匯出功能待實作 |
 
-各 manifest 以 `format_version` 開頭，以 UTC `create_at` 結尾。datetime 存 ISO 8601，Enum 存值。未知 key 會在建構時失敗。
+各 manifest 以 `format_version` 開頭，以 UTC `create_at` 結尾。datetime 存 ISO 8601，Enum 存值。未知 key 會在建構時失敗。`write` 不覆寫既有檔案，會拋出 `FileExistsError`。
 
 `DatasetManifest` 帶有 `data_revision`（JSON Lines 的 SHA-256）、`source`（`synthesize:<synthesizer names>` 或 `import:<file name>`）、`data_type`、`record_count`、`kind_counts`、`group_counts` 和 `extra`。`extra` 供產品存放如 prompt 版本的資料。Revision 統一由 `compute_revision()` 計算，`verify(str_content)` 偵測異動時會拋出 `DatasetRevisionMismatchError`。第 2 版已取代使用 `created_at` 和 `data_type_counts` 的第 1 版，第 1 版無法讀取。訓練錯誤位於 `framework_common.errors.standalones.training`。
 
@@ -111,7 +114,7 @@ DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── Export
 | `model_config.py` | `ModelConfig` | 基模名稱與 revision、量化、計算精度、LoRA 設定 |
 | `data_config.py` | `DataConfig` | `split_seed`、`validation_ratio`、`mix_ratio`（傳給 `PreparedDataset.from_dataset`）與 `max_length` |
 | `trainer_config.py` | `TrainerConfig` | 訓練 seed、學習率與排程、epoch、batch size、梯度累積、warmup、gradient checkpointing、評估與存檔間隔 |
-| `machine_config.py` | `MachineConfig` | 本機的 `models_directory`、`datasets_directory`、`runs_directory` |
+| `machine_config.py` | `MachineConfig` | 本機的 `models_directory`、`datasets_directory`、`runs_directory`；`get_base_model_directory(str_base_model)` |
 | `function_config.py` | `read_training_config(str_file_path)`、`read_machine_config(str_file_path)` | 讀取、轉換並驗證 TOML |
 
 `training.toml` 描述實驗並納入版控，完整範例見英文版。`local.toml` 存放本機路徑、不納入版控、不分 section。基模由所有專案共用且只讀取，資料集與 run 屬於單一專案：
@@ -122,7 +125,7 @@ datasets_directory = '<data root>\ILeague\datasets'
 runs_directory = '<data root>\ILeague\runs'
 ```
 
-基模從 `models_directory` 加上 `base_model` 的最後一段載入。`TrainingConfig.compute_hash()` 對 canonical JSON（排序 key、Enum 取值、含 hash 格式版本）計算 SHA-256，不含本機路徑，也不含只供觀察的欄位（`logging_steps`、`save_total_limit`），因此同一實驗在每台電腦得到相同 hash。改 batch size 或梯度累積會改變 hash。驗證錯誤使用 `framework_common.errors.standalones.validation`；量化、計算精度與學習率排程的 Enum 位於 `framework_common.enums.training`。
+`MachineConfig.get_base_model_directory()` 以 `models_directory` 加上 `base_model` 最後一段組出基模路徑，保留原大小寫（`Qwen3.5-2B`）；run ID 則使用小寫。`TrainingConfig.compute_hash()` 對 canonical JSON（排序 key、Enum 取值、含 hash 格式版本）計算 SHA-256，不含本機路徑，也不含只供觀察的欄位（`logging_steps`、`save_total_limit`），因此同一實驗在每台電腦得到相同 hash。改 batch size 或梯度累積會改變 hash。驗證錯誤使用 `framework_common.errors.standalones.validation`；量化、計算精度與學習率排程的 Enum 位於 `framework_common.enums.training`。
 
 ## Run 資料夾
 
@@ -163,11 +166,23 @@ runs_directory = '<data root>\ILeague\runs'
 | 模組與函式 | 參數 | 狀態 |
 | --- | --- | --- |
 | `synthesis/synthesize_command.py` 的 `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | 執行所提供的合成器、寫入資料集和 manifest、輸出摘要 |
-| `training/train_command.py` 的 `run_train_command()` | `--config` | 解析後記錄錯誤並回傳 1 |
+| `training/train_command.py` 的 `run_train_command(str_project)` | `--config`、`--machine`、`--dataset` | 已實作 run 準備；訓練待實作，準備完成後回傳 1 |
 | `evaluation/evaluate_command.py` 的 `run_evaluate_command()` | `--run` | 骨架 |
 | `export/export_command.py` 的 `run_export_command()` | `--run` | 骨架 |
 
-消費端的 `fnc_create_synthesizers` 建立合成器及其服務。訓練、評估和匯出模組實作時應延後載入 `actual-training` 的依賴。
+消費端的 `fnc_create_synthesizers` 建立合成器及其服務。
+
+`run_train_command` 的專案名稱（例如 `ileague`）由消費端傳入。`--config` 為 `training.toml`，`--machine` 為 `local.toml`，`--dataset` 為 `datasets_directory` 下的資料夾名稱，同時是 run 的範圍。流程：
+
+1. 依 run 範圍規則檢查資料集名稱，再讀取兩份設定。
+2. 確認基模資料夾存在。
+3. 讀 dataset manifest，依資料類型選紀錄類別，讀取並驗證資料集，再依 `[data]` 切分。
+4. 以 `TrainingConfig.compute_hash()` 與 `data_revision` 建立 run 資料夾。
+5. 將 `training.toml` 原樣複製為 `train/config.toml`，並寫出切分結果。
+
+第 1 到 3 步失敗不會留下 run 資料夾；第 4 步之後失敗會保留 run 資料夾並記錄路徑。載入基模與訓練之後隨 `actual-training` 加入。
+
+訓練、評估和匯出模組實作時應延後載入 `actual-training` 的依賴。
 
 ## 目前範圍
 

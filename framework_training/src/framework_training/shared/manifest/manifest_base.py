@@ -44,13 +44,14 @@ class ManifestBase:
         )
 
     def write(self, str_file_path: str) -> None:
-        """Write the manifest as indented UTF-8 JSON with LF line endings."""
+        """Write the manifest as indented UTF-8 JSON with LF line endings.
+
+        A manifest records one finished result, so an existing file is never
+        overwritten; FileExistsError is raised instead.
+        """
         Path(str_file_path).parent.mkdir(parents=True, exist_ok=True)
-        Path(str_file_path).write_text(
-            json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
+        with Path(str_file_path).open("x", encoding="utf-8", newline="\n") as _file:
+            _file.write(json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n")
 
     @classmethod
     def read(cls, str_file_path: str) -> Self:

@@ -122,6 +122,8 @@ the data revision is computed in one place:
   `typ_record`, skipping blank lines, and writes it through `write_dataset`
   with source `import:<file name>`. The hand-written file stays editable; the
   dataset directory holds the normalized copy.
+- `read_dataset_manifest(str_directory)`: reads only `manifest.json`, so a
+  caller can learn the data type before choosing the record class.
 - `read_dataset(str_directory, typ_record)`: reads the manifest, recomputes the
   revision from the exact file bytes and returns the manifest with the records.
   A manifest whose data type differs from `typ_record.DATA_TYPE` raises
@@ -146,17 +148,26 @@ lst_records, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
 3. Mixes train only: `dic_mix_ratio` maps kinds to multipliers from 0 to 1
    (unlisted kinds use 1, unknown kinds are rejected); each kind keeps
    `round(count x ratio)` records, at least one when the ratio is above 0.
-   Validation keeps the source distribution.
+   At least one kind must stay above 0, so train is never empty. Validation
+   keeps the source distribution.
 4. Builds a `SplitManifest` whose `split_revision` hashes the final train and
    validation content.
 
 Splitting and mixing use separate random generators derived from `int_seed`,
 so changing mix ratios never changes which groups are held out. Records keep
 their original order and their `meta`; the training modules remove `meta`
-before data reaches the trainer, and the run directory writes the split files.
+before data reaches the trainer. `DIC_TYP_RECORD_BY_DATA_TYPE` maps each
+supported data type to the record class that reads it.
 Arguments come from the caller (for example the train command after reading
 the training configuration); `PreparedDataset` does not read the
 configuration itself.
+
+`write(run_directory)` writes `train.jsonl` and `validation.jsonl` (UTF-8, LF,
+`meta` included, exactly the content `split_revision` was computed from) and
+then `split.json` into the run's `train/` directory, so `split.json` exists
+only when both data files are complete. If any of the three files exists,
+`FileExistsError` is raised before anything is written. Reading a prepared
+dataset back from a run is not implemented until a step needs it.
 
 ## Manifests
 
@@ -180,7 +191,8 @@ DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── Export
 
 Every manifest has `format_version` first and `create_at` (UTC `datetime`)
 last. `ManifestBase` stores `datetime` fields as ISO 8601 text and Enum fields
-as their values; unknown keys fail in the constructor.
+as their values; unknown keys fail in the constructor. `write` never
+overwrites an existing file; it raises `FileExistsError`.
 
 `DatasetManifest` fields: `data_revision` (SHA-256 of the JSON Lines content,
 so the same records in the same order give the same revision), `source`
@@ -207,7 +219,7 @@ always shows the complete experiment.
 | `model_config.py` | `ModelConfig` | Base model identity and revision, quantization, compute dtype, LoRA settings |
 | `data_config.py` | `DataConfig` | `split_seed`, `validation_ratio`, `mix_ratio` (passed to `PreparedDataset.from_dataset`) and `max_length` |
 | `trainer_config.py` | `TrainerConfig` | Training seed, learning rate and schedule, epochs, batch size, gradient accumulation, warmup, gradient checkpointing, evaluation and save schedule |
-| `machine_config.py` | `MachineConfig` | This machine's `models_directory`, `datasets_directory`, `runs_directory` |
+| `machine_config.py` | `MachineConfig` | This machine's `models_directory`, `datasets_directory`, `runs_directory`; `get_base_model_directory(str_base_model)` |
 | `function_config.py` | `read_training_config(str_file_path)`, `read_machine_config(str_file_path)` | Read, convert and validate the TOML files |
 
 `training.toml` holds the experiment and belongs in version control:
@@ -256,8 +268,9 @@ datasets_directory = '<data root>\ILeague\datasets'
 runs_directory = '<data root>\ILeague\runs'
 ```
 
-The base model loads from `models_directory` joined with the last segment of
-`base_model`. `TrainingConfig.compute_hash()` is the SHA-256 of canonical JSON
+`MachineConfig.get_base_model_directory()` joins `models_directory` with the
+last segment of `base_model`, keeping its case (`Qwen3.5-2B`), while the run
+ID uses it in lowercase. `TrainingConfig.compute_hash()` is the SHA-256 of canonical JSON
 (sorted keys, Enum values, a hash format version) without machine paths and
 without fields marked as observation only (`logging_steps`,
 `save_total_limit`), so the same experiment gives the same hash on every
@@ -319,13 +332,34 @@ parts, and calls the Framework command; the Framework declares no
 | Module | Function | Arguments | Status |
 | --- | --- | --- | --- |
 | `synthesis/synthesize_command.py` | `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset with the synthesizer names as source and `dic_extra` in the manifest, prints a summary |
-| `training/train_command.py` | `run_train_command()` | `--config` | Placeholder: parses arguments, logs an error and returns 1 |
+| `training/train_command.py` | `run_train_command(str_project)` | `--config`, `--machine`, `--dataset` | Run preparation implemented; training pending, so it returns 1 after preparing |
 | `evaluation/evaluate_command.py` | `run_evaluate_command()` | `--run` | Placeholder |
 | `export/export_command.py` | `run_export_command()` | `--run` | Placeholder |
 
 `fnc_create_synthesizers` is a callback supplied by the consumer; it builds the
 synthesizers and their services, so the Framework never knows about project
-databases. The train, evaluate and export modules must not import the
+databases.
+
+`run_train_command` takes the project part of the run ID, such as `ileague`,
+from the consumer. `--config` is `training.toml`, `--machine` is `local.toml`,
+and `--dataset` names a directory under `datasets_directory` that also becomes
+the run scope. The command:
+
+1. Checks the dataset name with the run scope rules, then reads both
+   configuration files.
+2. Checks that the base model directory exists.
+3. Reads the dataset manifest, picks the record class for its data type,
+   reads and verifies the dataset, then splits it with `[data]` settings.
+4. Creates the run directory with `TrainingConfig.compute_hash()` and the
+   dataset's `data_revision`.
+5. Copies `training.toml` byte for byte to `train/config.toml` and writes the
+   prepared dataset.
+
+Any failure in steps 1 to 3 leaves no run directory. A failure after step 4
+keeps the run directory and logs its path. Loading the base model and
+training follow with the `actual-training` extra.
+
+The train, evaluate and export modules must not import the
 `actual-training` extra at module level when they are implemented.
 
 ## Current scope
