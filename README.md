@@ -18,6 +18,7 @@ Python 3.13 or later.
 | [framework_training](framework_training/README.md) | LoRA fine-tuning package: dataset record classes for the six TRL dataset types; depends on Common only; training, evaluation, and export modules are pending design |
 | [framework_utility](framework_utility/README.md) | Installable runtime utility package with an editable dependency on Common |
 | [framework_tool](framework_tool/README.md) | Development tools only (not a library): pinned Ruff version, shared `ruff.toml`, and check scripts for the Framework and its products |
+| [framework_test](framework_test/README.md) | Local tests only (not distributed): pytest project with unit, integration, and stress layers for the Framework packages |
 
 ## Development
 

@@ -8,6 +8,7 @@ class EnumJobExecutionStatus(Enum):
 
     # region Constants
 
+    PENDING: str = "Pending"
     RUNNING: str = "Running"
     SUCCEEDED: str = "Succeeded"
     FAILED: str = "Failed"

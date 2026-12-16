@@ -13,14 +13,19 @@ def to_utc_aware(dt_value: None) -> None: ...
 
 
 def to_utc_aware(dt_value: datetime | None) -> datetime | None:
-    """Mark a stored naive UTC value as UTC so JSON carries the offset.
+    """Return a UTC-aware value for a naive UTC or an aware datetime.
 
-    Use only for values already known to be UTC, such as TIMESTAMP columns
-    stored as naive UTC. Aware values are returned unchanged.
+    A naive value is treated as UTC and gets ``tzinfo=UTC``. Use it only for
+    values already known to be UTC, such as TIMESTAMP columns stored as naive
+    UTC, never for a local naive time of unknown zone. An aware value is
+    converted with ``astimezone(UTC)``, so the instant is kept and the offset
+    becomes +00:00. ``None`` returns ``None``.
     """
-    if dt_value is None or dt_value.tzinfo is not None:
-        return dt_value
-    return dt_value.replace(tzinfo=UTC)
+    if dt_value is None:
+        return None
+    if dt_value.utcoffset() is None:
+        return dt_value.replace(tzinfo=UTC)
+    return dt_value.astimezone(UTC)
 
 
 @overload

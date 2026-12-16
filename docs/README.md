@@ -11,3 +11,4 @@ English · [繁體中文](readme/docs/README.zh-TW.md)
 | External sources and HTTP APIs | [Source](../framework_source/README.md), [FastAPI](../framework_fastapi/README.md) |
 | Background work and model training | [Job](../framework_job/README.md), [Training](../framework_training/README.md) |
 | Runtime utilities and development tooling | [Utility](../framework_utility/README.md), [Tool](../framework_tool/README.md) |
+| Local tests | [Test](../framework_test/README.md) |

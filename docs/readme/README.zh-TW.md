@@ -17,6 +17,7 @@
 | [framework_training](framework_training/README.zh-TW.md) | LoRA 微調套件，提供六種 TRL 資料集紀錄，只依賴 Common。訓練、評估與匯出待實作 |
 | [framework_utility](framework_utility/README.zh-TW.md) | 可安裝的執行期工具，以可編輯路徑依賴 Common |
 | [framework_tool](framework_tool/README.zh-TW.md) | 開發工具專案，集中管理 Ruff 版本、規則與檢查腳本 |
+| [framework_test](framework_test/README.zh-TW.md) | 本機測試專案（不發行），以 pytest 分 unit、integration、stress 三層測試 Framework 套件 |
 
 ## 開發
 

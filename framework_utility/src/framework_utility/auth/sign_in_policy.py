@@ -104,8 +104,12 @@ class SignInPolicy:
 
     @staticmethod
     def normalize_user_name(str_user_name: str) -> str:
-        """Return the stored form of a user name: trimmed and lowercase."""
-        return str_user_name.strip().lower()
+        """Return the stored form of a user name: NFKC, trimmed and lowercase.
+
+        NFKC runs first, so full-width letters and spaces match their ASCII
+        forms before trimming and lowercasing.
+        """
+        return unicodedata.normalize("NFKC", str_user_name).strip().lower()
 
     @staticmethod
     def normalize_password(str_password: str) -> str:

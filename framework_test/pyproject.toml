@@ -1,0 +1,36 @@
+[project]
+name = "framework-test"
+version = "0.0.0"
+description = "Shared test foundations and tests for Python Framework."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pytest==9.2.0",
+]
+
+[dependency-groups]
+test = [
+    "framework-common",
+    "framework-utility",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+framework-common = { path = "../framework_common", editable = true }
+framework-utility = { path = "../framework_utility", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = [
+    "src/framework_test/unit",
+    "src/framework_test/integration",
+]
+addopts = "--strict-markers --import-mode=importlib"
+markers = [
+    "unit: isolated unit tests",
+    "integration: tests of collaborating components",
+    "smoke: critical smoke tests",
+    "stress: explicitly selected stress tests",
+]
