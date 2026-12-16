@@ -2,7 +2,7 @@
 
 [English](../../../framework_tool/README.md) · 繁體中文
 
-集中管理 Framework、ILeague 與 IndicatorBlitz 的 Python 工具。這是用 `uv init --bare --pin-python --python 3.13` 建立的 uv 專案，包含版本設定、共用規則與檢查腳本。
+集中管理 Framework、ILeague、IndicatorBlitz 與 KiddoMaker 的 Python 工具。這是用 `uv init --bare --pin-python --python 3.13` 建立的 uv 專案，包含版本設定、共用規則與檢查腳本。
 
 | 檔案 | 用途 |
 | --- | --- |
@@ -26,16 +26,21 @@ Ruff 擴充套件自帶的 Ruff 會隨擴充更新。可在使用者設定指定
 
 ## Ruff 規則
 
-Ruff 從被檢查檔案的目錄向上查找設定。各儲存庫以自己的 `ruff.toml` 繼承共用設定並補充第一方套件名，供匯入排序使用。
+Ruff 與 VS Code Ruff 擴充套件皆從被檢查檔案的目錄向上查找設定。各方案在根目錄放置小型 `ruff.toml`，以 `extend` 繼承共用設定，並使用萬用字元宣告第一方套件（`framework_*` 與自家產品套件），供匯入排序使用：
 
 ```toml
-extend = "<relative path>/framework_tool/ruff.toml"
+extend = "../python-framework/framework_tool/ruff.toml"
 
 [lint.isort]
-known-first-party = ["<repository packages>", "framework_common"]
+known-first-party = [
+    "framework_*",
+    "<product>_*",
+]
 ```
 
-[Framework 根目錄的 Ruff 設定](../../../ruff.toml)也採用此方式。跨專案規則放在本工具專案，各儲存庫只保留自己的設定。
+各產品方案（含 Git worktree）須與 `python-framework` 維持在同層目錄，使相對 `extend` 路徑於檢查腳本與 VS Code 擴充套件皆可正常解析。
+
+[Framework 根目錄的 Ruff 設定](../../../ruff.toml)亦採用此方式（`known-first-party = ["framework_*"]`）。跨專案規則放在本工具專案，各儲存庫只保留自己的設定。
 
 ## 檢查程式碼
 

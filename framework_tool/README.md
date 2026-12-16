@@ -3,8 +3,9 @@
 English · [繁體中文](../docs/readme/framework_tool/README.zh-TW.md)
 
 Shared Python development tools for the Framework and its products (ILeague,
-IndicatorBlitz). This is a uv project without a package: it has no source code,
-is never imported, and only pins tool versions, shared rules, and check scripts.
+IndicatorBlitz, KiddoMaker). This is a uv project without a package: it has no
+source code, is never imported, and only pins tool versions, shared rules, and
+check scripts.
 It was created with `uv init --bare --pin-python --python 3.13`.
 
 | File | Purpose |
@@ -40,19 +41,27 @@ Run `uv sync` here first so `.venv` exists.
 ## Ruff rules
 
 Ruff and the VS Code Ruff extension discover settings from the checked file's
-location upward, so each repository keeps a small `ruff.toml` above its packages
-that extends this file and adds its own first-party packages for import sorting:
+location upward, so each repository keeps a small `ruff.toml` at its repository
+root that extends this file and declares its first-party package wildcards for
+import sorting:
 
 ```toml
-extend = "<relative path>/framework_tool/ruff.toml"
+extend = "../python-framework/framework_tool/ruff.toml"
 
 [lint.isort]
-known-first-party = ["<repository packages>", "framework_common"]
+known-first-party = [
+    "framework_*",
+    "<product>_*",
+]
 ```
 
-The Framework's root [`ruff.toml`](../ruff.toml) follows this pattern. Put
-rules shared by every repository here; keep only repository-specific settings
-in the extending files.
+Keep each product repository (and any Git worktree) beside `python-framework`
+so the relative `extend` path resolves consistently for both the check script
+and the VS Code extension.
+
+The Framework's root [`ruff.toml`](../ruff.toml) follows this pattern with
+`known-first-party = ["framework_*"]`. Put rules shared by every repository
+here; keep only repository-specific settings in the extending files.
 
 ## Checking code
 
