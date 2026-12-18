@@ -150,6 +150,21 @@ version = "0.0.0"
 source = { editable = "../framework_common" }
 
 [[package]]
+name = "framework-source"
+version = "0.0.0"
+source = { editable = "../framework_source" }
+dependencies = [
+    { name = "framework-common" },
+    { name = "framework-utility" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "framework-common", editable = "../framework_common" },
+    { name = "framework-utility", editable = "../framework_utility" },
+]
+
+[[package]]
 name = "framework-test"
 version = "0.0.0"
 source = { editable = "." }
@@ -160,6 +175,7 @@ dependencies = [
 [package.dev-dependencies]
 test = [
     { name = "framework-common" },
+    { name = "framework-source" },
     { name = "framework-utility" },
 ]
 
@@ -169,6 +185,7 @@ requires-dist = [{ name = "pytest", specifier = "==9.2.0" }]
 [package.metadata.requires-dev]
 test = [
     { name = "framework-common", editable = "../framework_common" },
+    { name = "framework-source", editable = "../framework_source" },
     { name = "framework-utility", editable = "../framework_utility" },
 ]
 

@@ -145,11 +145,15 @@ name = "framework-source"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "framework-common" },
     { name = "framework-utility" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "framework-utility", editable = "../framework_utility" }]
+requires-dist = [
+    { name = "framework-common", editable = "../framework_common" },
+    { name = "framework-utility", editable = "../framework_utility" },
+]
 
 [[package]]
 name = "framework-utility"

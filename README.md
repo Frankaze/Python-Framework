@@ -12,7 +12,7 @@ Python 3.13 or later.
 | [framework_common](framework_common/README.md) | Enum helpers, calendar months, timeframe units, supported languages, API error codes with English/Traditional Chinese/Korean messages, and base errors |
 | [framework_repository](framework_repository/README.md) | Entity mixin, common/definition/transaction Repository bases, and root/child UnitOfWork |
 | [framework_service](framework_service/README.md) | Service lifecycle, DmAssignedBase, DmUpdateBase, query validation, and operation-aware partial updates |
-| [framework_source](framework_source/README.md) | Shared source timeout and request interval settings |
+| [framework_source](framework_source/README.md) | Shared source timeout and request interval settings; Ollama and OpenAI-compatible model inference providers |
 | [framework_fastapi](framework_fastapi/README.md) | ControllerBase, application-configured ModelBase, and endpoint-retirement dependency; depends on Common and Repository |
 | [framework_job](framework_job/README.md) | Installable job package scaffold with APScheduler 3.x; job abstractions and scheduling lifecycle are pending design |
 | [framework_training](framework_training/README.md) | LoRA fine-tuning package: dataset record classes for the six TRL dataset types; depends on Common only; training, evaluation, and export modules are pending design |

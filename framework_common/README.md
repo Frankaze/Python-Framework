@@ -116,6 +116,14 @@ has no third-party runtime dependencies.
   Closed/marked errors carry the attempted `method` function as read-only
   metadata. The container itself is not an exception; import it directly from
   `framework_common.errors.containers.persistence_error`.
+- `errors/containers/model_inference_error.py`: `ModelInferenceError` groups
+  failures of one AI model provider call. `ProviderError` carries the raw
+  `response_content` when one arrived; `RequestTimeoutError`,
+  `ProviderUnavailableError`, `HttpStatusError` (adds `status_code`) and
+  `ResponseInvalidError` (adds `reason`) inherit it. `OutputInvalidError`
+  (with `reason`) reports model output that does not match the prompt's schema
+  and inherits `ErrorBase` directly. Raised by the providers in
+  `framework_source.intelligence`.
 - `errors/standalones/crawl/crawl_already_running_error.py`: reject a crawl while another
   crawl holds the shared coordination scope.
 - `errors/standalones/validation/type_validation_error.py`: describe a type mismatch with

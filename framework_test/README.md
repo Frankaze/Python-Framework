@@ -90,3 +90,13 @@ nine cases:
 | `test_sign_in_policy.py` | User names get NFKC, trimming and lowercasing; passwords get NFKC and keep spaces; new passwords need 8 to 128 characters both before and after NFKC; only Locked is locked and only Active can sign in; failures count, lock an Active account at the limit, skip locked accounts and never lock PendingVerification or Closed; expired failed-sign-in locks release at `lock_until_at` and reset every field, while unexpired, untimed and admin locks stay; success resets the count; sessions expire after the configured hours without microseconds |
 | `test_token_generator.py` | Default tokens have 43 URL-safe characters; the prefix comes first; the byte count sets the length; every token differs; `hash` matches the SHA-256 test vector, is stable and hashes UTF-8 bytes |
 | `test_password_hasher.py` | Hashes are salted Argon2id without the password; `verify` accepts the password, rejects others and raises `UnknownHashError` for non-hashes; `verify_and_update` rehashes only old parameters; the default uses pwdlib's recommended Argon2id. Tests inject low cost Argon2 parameters except the default case |
+
+`src/framework_test/unit/source/` covers the `framework_source.intelligence`
+model inference providers offline (108 collected cases after parametrization);
+the urllib opener is replaced by `FakeOpener`. `framework-source` is in the
+`test` dependency group for them.
+
+| File | Cases |
+| --- | --- |
+| `test_src_ollama.py` | Loopback-only by default (IPv4, IPv6, `localhost`) and rejection of private, public, non-http, query and look-alike hosts; with `bol_loopback_only=False`, private, named and public http(s) hosts are accepted while scheme, host, query and fragment checks remain, and requests go to the configured host; timeout and context size validation; chat body, `format`, `think` and `num_ctx`; raw texts on success, invalid envelopes, transport errors, HTTP status with body and oversized responses |
+| `test_src_openai_compatible.py` | Loopback default, allowed hosts, https requirement and the insecure-http opt-in; rejected credentials, queries and fragments; strict `json_schema`, `chat_template_kwargs` and API key never serialized; bearer header only when a key is set and kept out of errors; token counts, missing usage, invalid envelopes, transport errors and redirect refusal |

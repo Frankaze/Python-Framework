@@ -11,7 +11,7 @@
 | [framework_common](framework_common/README.zh-TW.md) | 列舉工具、月份、時間週期、語系、中英韓 API 錯誤訊息與基礎例外 |
 | [framework_repository](framework_repository/README.zh-TW.md) | 實體 mixin、Repository 基底、根／子 UnitOfWork 與讀取快取 |
 | [framework_service](framework_service/README.zh-TW.md) | Service 生命週期、DmAssignedBase、DmUpdateBase、查詢驗證與支援運算的部分更新 |
-| [framework_source](framework_source/README.zh-TW.md) | 來源逾時與請求間隔共用設定 |
+| [framework_source](framework_source/README.zh-TW.md) | 來源逾時與請求間隔共用設定；Ollama 與 OpenAI 相容模型推論 Provider |
 | [framework_fastapi](framework_fastapi/README.zh-TW.md) | ControllerBase、由應用程式組態的 ModelBase、存取層級與端點退役依賴，使用 Common 與 Repository |
 | [framework_job](framework_job/README.zh-TW.md) | 含 APScheduler 3.x 的套件骨架，工作抽象與排程生命週期待設計 |
 | [framework_training](framework_training/README.zh-TW.md) | LoRA 微調套件，提供六種 TRL 資料集紀錄，只依賴 Common。訓練、評估與匯出待實作 |

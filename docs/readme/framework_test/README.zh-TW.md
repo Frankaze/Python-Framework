@@ -67,3 +67,10 @@ uv run --locked --group test pytest src/framework_test/stress
 | `test_sign_in_policy.py` | 使用者名稱經 NFKC、去除前後空白並轉小寫；密碼經 NFKC 並保留空白；新密碼在 NFKC 前後都須為 8 到 128 字元；只有 Locked 算鎖定、只有 Active 可登入；失敗會累計，Active 達上限上鎖，已鎖定不再累計，PendingVerification 與 Closed 不會上鎖；失敗登入鎖在 `lock_until_at` 當下解除並重設所有欄位，未到期、無期限與管理員設定的鎖維持；登入成功歸零；session 依設定小時數到期並捨去微秒 |
 | `test_token_generator.py` | 預設 token 為 43 個 URL-safe 字元；前綴在最前面；位元組數決定長度；每次都不同；`hash` 符合 SHA-256 測試向量、結果固定、以 UTF-8 計算 |
 | `test_password_hasher.py` | hash 為加鹽的 Argon2id 且不含密碼；`verify` 接受正確密碼、拒絕其他密碼，非 hash 值拋出 `UnknownHashError`；`verify_and_update` 只在參數過時重新 hash；預設使用 pwdlib 建議的 Argon2id。除預設案例外都注入低成本 Argon2 參數 |
+
+`src/framework_test/unit/source/` 以離線方式測試 `framework_source.intelligence` 的模型推論 Provider（參數化展開後共 108 個案例），urllib opener 以 `FakeOpener` 取代；為此在 `test` 依賴群組加入 `framework-source`。
+
+| 檔案 | 案例 |
+| --- | --- |
+| `test_src_ollama.py` | 預設只接受 loopback（IPv4、IPv6、`localhost`），拒絕私有、公開、非 http、含 query 與仿冒主機；`bol_loopback_only=False` 時接受私有、具名與公開 http(s) 主機，scheme、主機、query、fragment 檢查仍有效，且請求送往設定的主機；逾時與 context 大小驗證；chat 請求內容、`format`、`think` 與 `num_ctx`；成功時保留原始文字、無效回應格式、傳輸錯誤、帶內容的 HTTP 狀態與過大回應 |
+| `test_src_openai_compatible.py` | 預設 loopback、允許主機清單、https 要求與明確允許 insecure http；拒絕帳密、query 與 fragment；strict `json_schema`、`chat_template_kwargs`，序列化內容不含 API key；只在設定 key 時送 Bearer 標頭且錯誤中不含 key；token 數、缺少 usage、無效回應格式、傳輸錯誤與拒絕轉址 |

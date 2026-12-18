@@ -4,11 +4,12 @@ version = "0.0.0"
 description = "Reusable foundations for external data sources."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = ["framework-utility"]
+dependencies = ["framework-common", "framework-utility"]
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.sources]
+framework-common = { path = "../framework_common", editable = true }
 framework-utility = { path = "../framework_utility", editable = true }

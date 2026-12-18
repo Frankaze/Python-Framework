@@ -34,6 +34,8 @@
 
 `PersistenceError` 集中 `AlreadyActiveError`、`ClosedError`、`TransactionMarkedForRollbackError` 和 `TransactionRollbackRequestedError`。已關閉和 rollback-only 錯誤以唯讀 `method` 帶出嘗試執行的函式。`CrawlAlreadyRunningError(str_target)` 帶有唯讀 `target` 表示爬取互斥衝突。`CrawlSubUnitOfWorkNotAllowedError` 適用於必須自行提交的爬取，由應用程式的爬取容器公開。
 
+`ModelInferenceError`（`errors/containers/model_inference_error.py`）集中一次 AI 模型 Provider 呼叫的失敗。`ProviderError` 在有回應時以唯讀 `response_content` 保留原始回應文字；`RequestTimeoutError`、`ProviderUnavailableError`、`HttpStatusError`（另有 `status_code`）與 `ResponseInvalidError`（另有 `reason`）繼承它。`OutputInvalidError`（帶 `reason`）表示模型輸出不符 prompt 的 schema，直接繼承 `ErrorBase`。由 `framework_source.intelligence` 的 Provider 拋出。
+
 `MapperValidationError` 帶有唯讀 `mapper_type` 和實際函式 `method`，`MapperValidationResultEmptyError` 表示已指派輸入映射為空。`FunctionValidationError` 帶有唯讀 `owner_type` 與 `method`，子類別 `FunctionValidationNotImplementedError` 表示方法未實作。
 
 ```python
