@@ -1,6 +1,6 @@
 # Framework Repository
 
-[English](../../../framework_repository/README.md) · 繁體中文
+[English](../../../../framework_repository/README.md) · 繁體中文
 
 供 Python 3.13 以上使用的 SQLAlchemy Repository 與交易基礎。此套件在 `pyproject.toml` 鎖定 `sqlalchemy==2.1.8`。直接匯入 SQLAlchemy 的消費端宣告不指定版本的直接依賴，透過 Repository 依賴鏈取得版本。改版後同步各受影響套件的鎖定檔及環境。
 

@@ -1,6 +1,6 @@
 # Framework Common
 
-[English](../../../framework_common/README.md) · 繁體中文
+[English](../../../../framework_common/README.md) · 繁體中文
 
 供 Python 3.13 以上應用程式使用的共用基礎，執行期無第三方依賴。
 

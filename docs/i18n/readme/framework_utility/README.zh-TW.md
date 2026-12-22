@@ -1,6 +1,6 @@
 # Framework Utility
 
-[English](../../../framework_utility/README.md) · 繁體中文
+[English](../../../../framework_utility/README.md) · 繁體中文
 
 提供 Python 3.13 以上應用程式共用的執行期工具。`framework-utility` 以可編輯的同層路徑引用 `framework-common`，並鎖定 `pwdlib[argon2]==0.4.2`、`pillow==13.0.0`、`pi-heif==1.4.0`。在套件目錄執行 `uv sync --locked` 建立本機環境。
 

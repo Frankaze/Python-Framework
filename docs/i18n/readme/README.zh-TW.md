@@ -1,6 +1,8 @@
 # Python Framework
 
-[English](../../README.md) · 繁體中文
+[English](../../../README.md) · 繁體中文
+
+版本：`v0.0.0`（尚未發布）· [版本歷程](../changelog/CHANGELOG.zh-TW.md) · [MIT License](../../../LICENSE)
 
 由 Frankaze 維護，提供可重用的 Python 應用程式基礎元件。需要 Python 3.13 以上。
 
@@ -95,3 +97,7 @@ foreach ($str_project in $lst_str_projects) {
 ## 直接從定義模組匯入
 
 套件根目錄的 `__init__.py` 為空，子套件初始化檔也不重新匯出類別。請直接從定義模組匯入，例如 `from framework_service.services.application.service_base import ServiceBase` 或 `from framework_repository.unit_of_work import UnitOfWork`。移動類別時須同步調整引用。
+
+## 授權
+
+本方案採用 [MIT License](../../../LICENSE) 授權。

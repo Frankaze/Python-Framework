@@ -1,6 +1,7 @@
 [project]
 name = "framework-tool"
 version = "0.0.0"
+license = "MIT"
 description = "Shared Python development tools for the Framework and its products."
 requires-python = ">=3.13"
 dependencies = []

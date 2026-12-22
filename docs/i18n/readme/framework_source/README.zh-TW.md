@@ -1,6 +1,6 @@
 # Framework Source
 
-[English](../../../framework_source/README.md) · 繁體中文
+[English](../../../../framework_source/README.md) · 繁體中文
 
 提供外部資料來源的共用設定，需要 Python 3.13 以上，執行期不需要第三方套件。
 

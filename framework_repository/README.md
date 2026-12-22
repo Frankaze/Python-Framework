@@ -1,6 +1,6 @@
 # Framework Repository
 
-English · [繁體中文](../docs/readme/framework_repository/README.zh-TW.md)
+English · [繁體中文](../docs/i18n/readme/framework_repository/README.zh-TW.md)
 
 Reusable SQLAlchemy repository and transaction foundations for Python 3.13+.
 

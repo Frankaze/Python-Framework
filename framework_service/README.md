@@ -1,6 +1,6 @@
 # Framework Service
 
-English · [繁體中文](../docs/readme/framework_service/README.zh-TW.md)
+English · [繁體中文](../docs/i18n/readme/framework_service/README.zh-TW.md)
 
 Shared service lifecycle, assignment tracking, query mapping, and partial updates
 for Python 3.13+.

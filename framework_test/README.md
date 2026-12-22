@@ -1,6 +1,6 @@
 # Framework Test
 
-English · [繁體中文](../docs/readme/framework_test/README.zh-TW.md)
+English · [繁體中文](../docs/i18n/readme/framework_test/README.zh-TW.md)
 
 Shared test foundations and local tests for the Python Framework, maintained by
 Frankaze. Requires Python 3.13 or later.

@@ -1,6 +1,6 @@
 # Framework Service
 
-[English](../../../framework_service/README.md) · 繁體中文
+[English](../../../../framework_service/README.md) · 繁體中文
 
 供 Python 3.13 以上使用的共用 Service 生命週期、欄位指派追蹤、查詢映射與部分更新。
 

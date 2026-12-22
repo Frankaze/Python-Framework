@@ -1,6 +1,6 @@
 # Framework Test
 
-[English](../../../framework_test/README.md) · 繁體中文
+[English](../../../../framework_test/README.md) · 繁體中文
 
 由 Frankaze 維護的 Python Framework 共用測試底座與本機測試專案，需要 Python 3.13 以上。
 

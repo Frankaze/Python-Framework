@@ -1,6 +1,7 @@
 [project]
 name = "framework-repository"
 version = "0.0.0"
+license = "MIT"
 description = "Reusable repository and unit-of-work foundations for Python applications."
 readme = "README.md"
 requires-python = ">=3.13"

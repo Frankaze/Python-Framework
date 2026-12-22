@@ -1,6 +1,6 @@
 # Framework FastAPI
 
-[English](../../../framework_fastapi/README.md) · 繁體中文
+[English](../../../../framework_fastapi/README.md) · 繁體中文
 
 供 Python 3.13 以上使用的 Controller 與 API Model 基底。此套件鎖定 `fastapi==0.162.2` 和 `pydantic==2.14.3`，應用程式保留不指定版本的直接依賴並選擇需要的 FastAPI extras。變更鎖定版本後同步各 API 的環境與鎖定檔。SQLAlchemy 透過同層可編輯的 Repository 依賴沿用共用版本，Engine 設定由應用程式管理。
 

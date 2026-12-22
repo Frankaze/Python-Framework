@@ -1,6 +1,7 @@
 [project]
 name = "framework-training"
 version = "0.0.0"
+license = "MIT"
 description = "Reusable foundations for LoRA fine-tuning datasets, training, evaluation, and export."
 readme = "README.md"
 requires-python = ">=3.13"

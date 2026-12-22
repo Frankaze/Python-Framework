@@ -1,6 +1,6 @@
 # Framework Training
 
-[English](../../../framework_training/README.md) · 繁體中文
+[English](../../../../framework_training/README.md) · 繁體中文
 
 由 Frankaze 維護的可重用 LoRA 微調套件，需要 Python 3.13 以上。執行期只透過可編輯路徑依賴 `framework_common`。套件根目錄有空的 `__init__.py` 與 `py.typed`。
 

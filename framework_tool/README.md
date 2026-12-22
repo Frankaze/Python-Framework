@@ -1,6 +1,6 @@
 # Framework Tool
 
-English · [繁體中文](../docs/readme/framework_tool/README.zh-TW.md)
+English · [繁體中文](../docs/i18n/readme/framework_tool/README.zh-TW.md)
 
 Shared Python development tools for the Framework and its products (ILeague,
 IndicatorBlitz, KiddoMaker). This is a uv project without a package: it has no

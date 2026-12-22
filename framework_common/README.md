@@ -1,6 +1,6 @@
 # Framework Common
 
-English · [繁體中文](../docs/readme/framework_common/README.zh-TW.md)
+English · [繁體中文](../docs/i18n/readme/framework_common/README.zh-TW.md)
 
 Shared foundations for Python applications. Requires Python 3.13 or later and
 has no third-party runtime dependencies.

@@ -1,6 +1,8 @@
 # Python Framework
 
-English · [繁體中文](docs/readme/README.zh-TW.md)
+English · [繁體中文](docs/i18n/readme/README.zh-TW.md)
+
+Version: `v0.0.0` (Unreleased) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 [Documentation index](docs/README.md)
 
@@ -145,3 +147,7 @@ after review. CI uses `uv sync --locked`; it does not silently rewrite lockfiles
 ## Direct module imports
 
 All package-root `__init__.py` files are empty. Import classes from their defining modules, for example `from framework_service.services.application.service_base import ServiceBase` and `from framework_repository.unit_of_work import UnitOfWork`. Subpackage initializers do not re-export classes. Moving a class requires updating consumers to its actual module path.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

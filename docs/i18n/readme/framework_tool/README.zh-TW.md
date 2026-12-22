@@ -1,6 +1,6 @@
 # Framework Tool
 
-[English](../../../framework_tool/README.md) · 繁體中文
+[English](../../../../framework_tool/README.md) · 繁體中文
 
 集中管理 Framework、ILeague、IndicatorBlitz 與 KiddoMaker 的 Python 工具。這是用 `uv init --bare --pin-python --python 3.13` 建立的 uv 專案，包含版本設定、共用規則與檢查腳本。
 
@@ -40,7 +40,7 @@ known-first-party = [
 
 各產品方案（含 Git worktree）須與 `python-framework` 維持在同層目錄，使相對 `extend` 路徑於檢查腳本與 VS Code 擴充套件皆可正常解析。
 
-[Framework 根目錄的 Ruff 設定](../../../ruff.toml)亦採用此方式（`known-first-party = ["framework_*"]`）。跨專案規則放在本工具專案，各儲存庫只保留自己的設定。
+[Framework 根目錄的 Ruff 設定](../../../../ruff.toml)亦採用此方式（`known-first-party = ["framework_*"]`）。跨專案規則放在本工具專案，各儲存庫只保留自己的設定。
 
 ## 檢查程式碼
 

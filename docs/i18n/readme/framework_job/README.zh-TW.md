@@ -1,6 +1,6 @@
 # Framework Job
 
-[English](../../../framework_job/README.md) · 繁體中文
+[English](../../../../framework_job/README.md) · 繁體中文
 
 由 Frankaze 維護的可重用工作套件，需要 Python 3.13 以上。提供工作基底類別、支援手動執行的 Cron 排程器，以及由應用程式實作的契約（工作定義、API 認證、執行紀錄）。套件不依賴資料庫、ORM 或 Web 框架，HTTP 使用標準函式庫。
 

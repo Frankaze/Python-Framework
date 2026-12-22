@@ -1,6 +1,6 @@
 # Framework Job
 
-English · [繁體中文](../docs/readme/framework_job/README.zh-TW.md)
+English · [繁體中文](../docs/i18n/readme/framework_job/README.zh-TW.md)
 
 Reusable job package maintained by Frankaze. Requires Python 3.13 or later.
 

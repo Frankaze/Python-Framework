@@ -1,6 +1,6 @@
 # Python Framework 文件
 
-[English](../../README.md) · 繁體中文
+[English](../../../README.md) · 繁體中文
 
 [專案首頁](../README.zh-TW.md)
 

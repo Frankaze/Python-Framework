@@ -1,6 +1,6 @@
 # Python Framework documentation
 
-English · [繁體中文](readme/docs/README.zh-TW.md)
+English · [繁體中文](i18n/readme/docs/README.zh-TW.md)
 
 [Project overview](../README.md)
 
