@@ -84,7 +84,7 @@ _router.add_api_route(
 每條路由可宣告最低層級，順序是 `GUEST`、`STANDARD`、`ADMIN`。
 
 - `Caller` 保存 `access_level` 與 `user_uuid`。訪客 UUID 為 `None`，可用 `Caller.guest()` 建立，類別本身不依賴 FastAPI。
-- `AccessLevelGuard(fnc_resolve_caller, enm_language=EN_US)` 將 Bearer 憑證交由應用程式 resolver 建立 `Caller`。`require(level)` 回傳供 route、router 或 `Annotated` 使用的 `Depends`。`audit_routes(app, set_str_excluded_paths)` 在啟動時找出缺少本 guard 宣告的 API 路由並拋出例外。
+- `AccessLevelGuard(fnc_resolve_caller, enm_language=EN_US)` 將 Bearer 憑證交由應用程式 resolver 建立 `Caller`。`require(level)` 回傳供 route、router 或 `Annotated` 使用的 `Depends`。`audit_routes(app_api, set_str_excluded_paths)` 在啟動時找出缺少本 guard 宣告的 API 路由並拋出例外。
 - `ControllerBase(grd_access=None)` 保存 guard。`_require_access(level)` 回傳其依賴，缺少 guard 時拋出 `RuntimeError`。目前 guard 可省略，方便消費端接入。
 
 訪客層級不足回傳 HTTP 401 `SIGN_IN_REQUIRED`，含 `WWW-Authenticate: Bearer`。已登入者層級不足回傳 HTTP 403 `ACCESS_LEVEL_INSUFFICIENT`。`detail` 含 `code` 與在地化 `message`。Resolver 也可以在憑證無效時直接回傳 HTTP 401 `TOKEN_INVALID`。
@@ -128,7 +128,7 @@ class ClrChampion(ControllerBase):
 
 
 app.include_router(clr_champion.router, prefix="/api")
-grd_access.audit_routes(app)  # after the last include_router
+grd_access.audit_routes(app_api=app)  # after the last include_router
 ```
 
 公開路由明確宣告 `GUEST`。同層級使用同一 callable，router 和 route 同時宣告該層級時，每個請求只解析一次。傳給 API model 的是 `caller.user_uuid`。掛載的子應用程式不在 FastAPI API 路由稽核中，MCP tool 採 MCP SDK 的驗證。

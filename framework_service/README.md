@@ -78,7 +78,7 @@ own audit fields only when changed, and retain their transaction boundaries.
 
 ## Update operations
 
-An Update model setter calls `_parse_update_value(property_field, value)` and
+An Update model setter calls `_parse_update_value(prop_field, obj_value)` and
 stores the returned operand in its backing field. Plain values default to
 `EnumUpdateOperation.ASSIGN`; `(value, operation)` explicitly selects an operation.
 The setter declares allowed operations: assignment for every supported field,

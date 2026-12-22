@@ -10,15 +10,15 @@ STR_HASH_EXCLUDED_METADATA_KEY: str = "is_hash_excluded"
 
 
 @dataclass(frozen=True, kw_only=True)
-class TrainerConfig:
+class CfgTrainer:
     """Describe how the trainer updates the adapter and when it evaluates and saves.
 
     seed drives shuffling, dropout and adapter initialization, independent of
-    DataConfig.split_seed. The effective batch size is batch_size x
+    CfgData.split_seed. The effective batch size is batch_size x
     gradient_accumulation_steps. learning_rate_scheduler_options passes extra
     arguments some schedules need and may be empty. Fields whose metadata sets
     STR_HASH_EXCLUDED_METADATA_KEY only change observation, not the trained
-    adapter, and are left out of TrainingConfig.compute_hash. Values are
+    adapter, and are left out of CfgTraining.compute_hash. Values are
     validated by function_config when read from TOML.
     """
 

@@ -17,7 +17,7 @@ Python 3.13 or later.
 | [framework_source](framework_source/README.md) | Shared source timeout and request interval settings; Ollama and OpenAI-compatible model inference providers |
 | [framework_fastapi](framework_fastapi/README.md) | ControllerBase, application-configured ModelBase, and endpoint-retirement dependency; depends on Common and Repository |
 | [framework_job](framework_job/README.md) | JobScheduler (cron and manual runs) on APScheduler 3.x, API and Service job bases, and Protocols for definitions, credentials and execution records; depends on Common and Utility |
-| [framework_training](framework_training/README.md) | LoRA fine-tuning package: dataset record classes for the six TRL dataset types; depends on Common only; training, evaluation, and export modules are pending design |
+| [framework_training](framework_training/README.md) | LoRA fine-tuning package: dataset sample classes for the six TRL dataset types; depends on Common only; training, evaluation, and export modules are pending design |
 | [framework_utility](framework_utility/README.md) | Installable runtime utility package with an editable dependency on Common |
 | [framework_tool](framework_tool/README.md) | Development tools only (not a library): pinned Ruff version, shared `ruff.toml`, and check scripts for the Framework and its products |
 | [framework_test](framework_test/README.md) | Local tests only (not distributed): pytest project with unit, integration, and stress layers for the Framework packages |

@@ -136,7 +136,7 @@ isolated ASGI application; no consuming application's endpoints are modified.
   `Bearer ` in the `Authorization` header or `None` without one, into a
   `Caller`. `require(level)`
   returns the `Depends` for a route, router, or `Annotated` parameter.
-  `audit_routes(app, set_str_excluded_paths)` raises at startup when an
+  `audit_routes(app_api, set_str_excluded_paths)` raises at startup when an
   `APIRoute` has no `require()` dependency from this guard.
 - `ControllerBase(grd_access)` requires the application guard. Pass it to
   `super().__init__(grd_access)` and use `_require_access(level)` on each
@@ -198,7 +198,7 @@ class ClrChampion(ControllerBase):
 
 
 app.include_router(clr_champion.router, prefix="/api")
-grd_access.audit_routes(app)  # after the last include_router
+grd_access.audit_routes(app_api=app)  # after the last include_router
 ```
 
 Public routes declare `GUEST` explicitly, so `audit_routes` needs no exception

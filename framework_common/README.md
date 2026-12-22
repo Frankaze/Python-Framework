@@ -308,7 +308,8 @@ Validation helpers accept `obj_actual`; after checking its type they use a
 concrete `str` or `int` local. Error constructors use `obj_actual`, `obj_expected`,
 `obj_expected_format`, and `obj_other` for heterogeneous metadata. Tuple inputs
 use `tpl_allowed_values`, or `tpl_fields` and `tpl_actual` for exactly-one checks.
-Range constructor bounds use `flt_minimum` and `flt_maximum`; their types remain
-`float | None`. Public properties such as `field`, `actual_value`, `minimum`,
+Integer and string validators take a `property` named `prop_field`.
+Range bounds `num_minimum` and `num_maximum` accept `int | float | None`.
+Public properties such as `field`, `actual_value`, `minimum`,
 and `maximum` retain their names and values. Consumers using keyword arguments
 must update to these constructor/helper parameter names.

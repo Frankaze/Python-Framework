@@ -5,13 +5,13 @@ from abc import ABC, abstractmethod
 from framework_common.errors.standalones.validation.function_validation_error import (
     FunctionValidationNotImplementedError,
 )
-from framework_training.shared.dataset.record.dataset_record_base import (
-    DatasetRecordBase,
+from framework_training.shared.datasets.samples.sample_base import (
+    SampleBase,
 )
 
 
-class SynthesizerBase[TRecord: DatasetRecordBase](ABC):
-    """Build conversational messages and template groups for dataset records.
+class SynthesizerBase[TSample: SampleBase](ABC):
+    """Build conversational messages and template groups for dataset samples.
 
     A synthesizer reads one data source and may produce several kinds. It does
     not read databases itself (services are injected by subclasses), write
@@ -36,8 +36,8 @@ class SynthesizerBase[TRecord: DatasetRecordBase](ABC):
     # region Public Methods
 
     @abstractmethod
-    def synthesize(self) -> list[TRecord]:
-        """Return every record of every kind in a stable order."""
+    def synthesize(self) -> list[TSample]:
+        """Return every sample of every kind in a stable order."""
         raise FunctionValidationNotImplementedError(
             typ_owner=type(self),
             fnc_method=SynthesizerBase.synthesize,

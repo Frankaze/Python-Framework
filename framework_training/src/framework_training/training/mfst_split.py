@@ -4,20 +4,20 @@ import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 
-from framework_training.shared.manifest.manifest_base import ManifestBase
+from framework_training.shared.manifests.manifest_base import ManifestBase
 
 INT_FORMAT_VERSION: int = 1
 STR_CONTENT_SEPARATOR: str = "\x00"
 
 
 @dataclass(frozen=True, kw_only=True)
-class SplitManifest(ManifestBase):
+class MfstSplit(ManifestBase):
     """Record which groups and how many samples each side of a split received.
 
     split_revision is the hash of the final train and validation JSON Lines
     content, so two runs with the same split_revision were trained and
     validated on the same samples in the same order. data_revision points to
-    the source DatasetManifest. validation_ratio is the configured share of
+    the source MfstDataset. validation_ratio is the configured share of
     groups per kind held out for validation. mix_ratio holds the effective
     multiplier (0 to 1) per kind applied to train only; validation keeps the
     source distribution.

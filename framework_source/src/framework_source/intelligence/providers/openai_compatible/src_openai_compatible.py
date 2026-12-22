@@ -140,20 +140,20 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
 
     def _validate_base_url(self, str_base_url: str) -> str:
         """Accept only http(s) URLs to an allowed host without query or fragment."""
-        _spl_url: SplitResult = urlsplit(str_base_url.strip())
-        if _spl_url.scheme not in ("http", "https") or not _spl_url.hostname:
+        _splr_url: SplitResult = urlsplit(str_base_url.strip())
+        if _splr_url.scheme not in ("http", "https") or not _splr_url.hostname:
             raise ValueError(
                 "OpenAI-compatible base URL must be an http(s) URL with a host."
             )
-        if _spl_url.query or _spl_url.fragment:
+        if _splr_url.query or _splr_url.fragment:
             raise ValueError(
                 "OpenAI-compatible base URL must not contain a query or fragment."
             )
-        if _spl_url.username is not None or _spl_url.password is not None:
+        if _splr_url.username is not None or _splr_url.password is not None:
             raise ValueError(
                 "OpenAI-compatible base URL must not contain user credentials."
             )
-        _str_host: str = _spl_url.hostname.lower()
+        _str_host: str = _splr_url.hostname.lower()
         _bol_is_loopback: bool = self._is_loopback_host(_str_host)
         if not self._set_str_allowed_hosts:
             if not _bol_is_loopback:
@@ -167,13 +167,13 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
             )
         if (
             not _bol_is_loopback
-            and _spl_url.scheme != "https"
+            and _splr_url.scheme != "https"
             and not self._bol_allow_insecure_http
         ):
             raise ValueError(
                 "OpenAI-compatible base URL must use https for a non-loopback host."
             )
-        return f"{_spl_url.scheme}://{_spl_url.netloc}{_spl_url.path.rstrip('/')}"
+        return f"{_splr_url.scheme}://{_splr_url.netloc}{_splr_url.path.rstrip('/')}"
 
     @classmethod
     def _is_loopback_host(cls, str_host: str) -> bool:

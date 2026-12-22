@@ -41,9 +41,9 @@ class FakeRecorderJobExecution:
         return self._dic_executions
 
     @property
-    def interrupted_at(self) -> list[datetime]:
+    def interrupt_at(self) -> list[datetime]:
         """Return the time passed to each interrupt_stale() call."""
-        return self._lst_dt_interrupted_at
+        return self._lst_dt_interrupt_at
 
     @property
     def finished(self) -> Event:
@@ -57,7 +57,7 @@ class FakeRecorderJobExecution:
     def __init__(self, exc_finish_error: Exception | None = None) -> None:
         self._exc_finish_error: Exception | None = exc_finish_error
         self._dic_executions: dict[int, FakeJobExecution] = {}
-        self._lst_dt_interrupted_at: list[datetime] = []
+        self._lst_dt_interrupt_at: list[datetime] = []
         self._event_finished: Event = Event()
 
     # endregion Constructor & Special Methods
@@ -94,9 +94,9 @@ class FakeRecorderJobExecution:
         self._dic_executions[int_execution_id].finish_at = dt_finish_at
         self._event_finished.set()
 
-    def interrupt_stale(self, dt_interrupted_at: datetime) -> int:
+    def interrupt_stale(self, dt_interrupt_at: datetime) -> int:
         """Record the call and report no leftover execution."""
-        self._lst_dt_interrupted_at.append(dt_interrupted_at)
+        self._lst_dt_interrupt_at.append(dt_interrupt_at)
         return 0
 
     # endregion Public Methods

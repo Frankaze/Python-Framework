@@ -1,4 +1,4 @@
-"""Unpaired preference record used by KTO."""
+"""Unpaired preference sample used by KTO."""
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -6,13 +6,13 @@ from typing import ClassVar
 from framework_common.enums.training.enum_training_data_type import (
     EnumTrainingDataType,
 )
-from framework_training.shared.dataset.record.dataset_record_base import (
-    DatasetRecordBase,
+from framework_training.shared.datasets.samples.sample_base import (
+    SampleBase,
 )
 
 
 @dataclass(frozen=True, kw_only=True)
-class UnpairedPreferenceRecord(DatasetRecordBase):
+class SmplUnpairedPreference(SampleBase):
     """Mark a single answer as desirable (True) or undesirable (False)."""
 
     # region Constants

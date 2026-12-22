@@ -102,8 +102,8 @@ class JobApiBase(JobBase):
     def validate_api_url(str_api_url: str | None) -> str:
         """Return the URL, requiring an absolute http(s) URL with a host."""
         _str_api_url: str = (str_api_url or "").strip()
-        _spl_url: SplitResult = urlsplit(_str_api_url)
-        if _spl_url.scheme not in ("http", "https") or not _spl_url.hostname:
+        _splr_url: SplitResult = urlsplit(_str_api_url)
+        if _splr_url.scheme not in ("http", "https") or not _splr_url.hostname:
             raise ValueError("An API job requires an absolute http(s) api_url.")
         return _str_api_url
 
@@ -145,9 +145,9 @@ class JobApiBase(JobBase):
         dic_headers: dict[str, str],
     ) -> Request:
         """Combine the URL, hooks and credentials into one request."""
-        _spl_url: SplitResult = urlsplit(str_api_url)
+        _splr_url: SplitResult = urlsplit(str_api_url)
         _str_params: str = urlencode(self._build_query_params(vmjb_context))
-        _str_query: str = "&".join(filter(None, (_spl_url.query, _str_params)))
+        _str_query: str = "&".join(filter(None, (_splr_url.query, _str_params)))
         _dic_headers: dict[str, str] = {"Accept": "application/json"}
         _dic_body: dict[str, object] | None = self._build_body(vmjb_context)
         _byt_body: bytes | None = None
@@ -155,7 +155,7 @@ class JobApiBase(JobBase):
             _byt_body = json.dumps(_dic_body, ensure_ascii=False).encode("utf-8")
             _dic_headers["Content-Type"] = "application/json"
         return Request(
-            urlunsplit(_spl_url._replace(query=_str_query, fragment="")),
+            urlunsplit(_splr_url._replace(query=_str_query, fragment="")),
             data=_byt_body,
             headers={**_dic_headers, **dic_headers},
             method=self.http_method,

@@ -4,6 +4,8 @@ from inspect import Parameter
 
 from framework_common.errors.error_base import ErrorBase
 
+type RangeNumber = int | float
+
 
 class ValueValidationError(ErrorBase):
     """Describe a value mismatch; callers own validation and response formatting."""
@@ -108,12 +110,12 @@ class ValueValidationRangeError(ValueValidationError):
     # region Properties
 
     @property
-    def minimum(self) -> int | float | None:
-        return self._number_minimum
+    def minimum(self) -> RangeNumber | None:
+        return self._num_minimum
 
     @property
-    def maximum(self) -> int | float | None:
-        return self._number_maximum
+    def maximum(self) -> RangeNumber | None:
+        return self._num_maximum
 
     @property
     def is_minimum_inclusive(self) -> bool:
@@ -135,19 +137,19 @@ class ValueValidationRangeError(ValueValidationError):
         self,
         obj_field: property | Parameter | tuple[Parameter, ...],
         obj_actual: object,
-        flt_minimum: float | None,
-        flt_maximum: float | None,
+        num_minimum: RangeNumber | None,
+        num_maximum: RangeNumber | None,
         bol_is_minimum_inclusive: bool,
         bol_is_maximum_inclusive: bool,
         bol_is_finite_required: bool,
     ) -> None:
         super().__init__(
             obj_field,
-            (flt_minimum, flt_maximum),
+            (num_minimum, num_maximum),
             obj_actual,
         )
-        self._number_minimum: int | float | None = flt_minimum
-        self._number_maximum: int | float | None = flt_maximum
+        self._num_minimum: RangeNumber | None = num_minimum
+        self._num_maximum: RangeNumber | None = num_maximum
         self._bol_is_minimum_inclusive: bool = bol_is_minimum_inclusive
         self._bol_is_maximum_inclusive: bool = bol_is_maximum_inclusive
         self._bol_is_finite_required: bool = bol_is_finite_required

@@ -1,4 +1,4 @@
-"""Turn a dataset into the train and validation records of one training run."""
+"""Turn a dataset into the train and validation samples of one training run."""
 
 import random
 from collections import Counter, defaultdict
@@ -23,46 +23,46 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationNotAllowedError,
     ValueValidationRangeError,
 )
-from framework_training.shared.dataset.dataset_manifest import DatasetManifest
-from framework_training.shared.dataset.record.dataset_record_base import (
-    DatasetRecordBase,
+from framework_training.shared.datasets.mfst_dataset import MfstDataset
+from framework_training.shared.datasets.samples.sample_base import (
+    SampleBase,
 )
-from framework_training.shared.dataset.record.language_modeling_record import (
-    LanguageModelingRecord,
+from framework_training.shared.datasets.samples.smpl_language_modeling import (
+    SmplLanguageModeling,
 )
-from framework_training.shared.dataset.record.prompt_completion_record import (
-    PromptCompletionRecord,
+from framework_training.shared.datasets.samples.smpl_prompt_completion import (
+    SmplPromptCompletion,
 )
-from framework_training.shared.run.run_directory import RunDirectory
-from framework_training.training.split_manifest import SplitManifest
+from framework_training.shared.runs.dir_run import DirRun
+from framework_training.training.mfst_split import MfstSplit
 
 INT_MINIMUM_GROUP_COUNT: int = 2
 FLT_DEFAULT_MIX_RATIO: float = 1.0
 STR_SPLIT_RANDOM_SUFFIX: str = "split"
 STR_MIX_RANDOM_SUFFIX: str = "mix"
-DIC_TYP_RECORD_BY_DATA_TYPE: dict[EnumTrainingDataType, type[DatasetRecordBase]] = {
-    EnumTrainingDataType.LANGUAGE_MODELING: LanguageModelingRecord,
-    EnumTrainingDataType.PROMPT_COMPLETION: PromptCompletionRecord,
+DIC_TYP_SAMPLE_BY_DATA_TYPE: dict[EnumTrainingDataType, type[SampleBase]] = {
+    EnumTrainingDataType.LANGUAGE_MODELING: SmplLanguageModeling,
+    EnumTrainingDataType.PROMPT_COMPLETION: SmplPromptCompletion,
 }
 STR_MIX_RATIO_EXPECTED: str = "at least one kind above 0"
 
 
 @dataclass(frozen=True, kw_only=True)
-class PreparedDataset:
-    """Hold the records actually fed to one training run and how they were split.
+class DatasetPrepared:
+    """Hold the samples actually fed to one training run and how they were split.
 
-    Records keep meta for tracing, both in memory and in the files written by
+    Samples keep meta for tracing, both in memory and in the files written by
     write; the training modules remove meta before data reaches the trainer.
-    DIC_TYP_RECORD_BY_DATA_TYPE lists the supported data types and the record
+    DIC_TYP_SAMPLE_BY_DATA_TYPE lists the supported data types and the sample
     class that reads each of them.
     """
 
     # region Attributes
 
-    dataset_manifest: DatasetManifest
-    split_manifest: SplitManifest
-    train_records: list[PromptCompletionRecord]
-    validation_records: list[PromptCompletionRecord]
+    manifest_dataset: MfstDataset
+    manifest_split: MfstSplit
+    samples_train: list[SmplPromptCompletion]
+    samples_validation: list[SmplPromptCompletion]
 
     # endregion Attributes
 
@@ -71,8 +71,8 @@ class PreparedDataset:
     @classmethod
     def from_dataset(
         cls,
-        dataset_manifest: DatasetManifest,
-        lst_records: Sequence[DatasetRecordBase],
+        mfst_dataset: MfstDataset,
+        seq_smpl_source: Sequence[SampleBase],
         int_seed: int,
         flt_validation_ratio: float,
         dic_mix_ratio: dict[str, float] | None = None,
@@ -85,64 +85,67 @@ class PreparedDataset:
         dic_mix_ratio maps kinds to multipliers from 0 to 1 applied to train
         only; unlisted kinds use 1. Splitting and mixing draw from separate
         random generators derived from int_seed, so changing mix ratios never
-        changes which groups are held out. Records keep their original order.
+        changes which groups are held out. Samples keep their original order.
         """
         cls._validate_arguments(
-            dataset_manifest, lst_records, flt_validation_ratio, dic_mix_ratio
+            mfst_dataset, seq_smpl_source, flt_validation_ratio, dic_mix_ratio
         )
-        _lst_records: list[PromptCompletionRecord] = [
-            cls._to_prompt_completion(dataset_manifest, _rec) for _rec in lst_records
+        _lst_smpl_converted: list[SmplPromptCompletion] = [
+            cls._to_prompt_completion(mfst_dataset, _smpl_source)
+            for _smpl_source in seq_smpl_source
         ]
 
         _set_str_validation_groups: set[str] = cls._select_validation_groups(
-            _lst_records,
+            _lst_smpl_converted,
             flt_validation_ratio,
             random.Random(f"{int_seed}:{STR_SPLIT_RANDOM_SUFFIX}"),
         )
-        _lst_validation_records: list[PromptCompletionRecord] = [
-            _rec for _rec in _lst_records if _rec.group in _set_str_validation_groups
+        _lst_smpl_validation: list[SmplPromptCompletion] = [
+            _smpl_converted
+            for _smpl_converted in _lst_smpl_converted
+            if _smpl_converted.group in _set_str_validation_groups
         ]
-        _lst_train_records: list[PromptCompletionRecord] = [
-            _rec
-            for _rec in _lst_records
-            if _rec.group not in _set_str_validation_groups
+        _lst_smpl_train: list[SmplPromptCompletion] = [
+            _smpl_converted
+            for _smpl_converted in _lst_smpl_converted
+            if _smpl_converted.group not in _set_str_validation_groups
         ]
-        cls._ensure_train_kinds(dataset_manifest, _lst_train_records)
+        cls._ensure_train_kinds(mfst_dataset, _lst_smpl_train)
 
         _dic_mix_ratio: dict[str, float] = {
             _str_kind: (dic_mix_ratio or {}).get(_str_kind, FLT_DEFAULT_MIX_RATIO)
-            for _str_kind in dataset_manifest.kind_counts
+            for _str_kind in mfst_dataset.kind_counts
         }
         if not any(_flt_ratio > 0 for _flt_ratio in _dic_mix_ratio.values()):
             raise ValueValidationError(
-                obj_field=signature(PreparedDataset.from_dataset).parameters[
+                obj_field=signature(DatasetPrepared.from_dataset).parameters[
                     "dic_mix_ratio"
                 ],
                 obj_expected=STR_MIX_RATIO_EXPECTED,
                 obj_actual=dic_mix_ratio,
             )
-        _lst_train_records = cls._mix_train_by_kind(
-            _lst_train_records,
+        _lst_smpl_train = cls._mix_train_by_kind(
+            _lst_smpl_train,
             _dic_mix_ratio,
             random.Random(f"{int_seed}:{STR_MIX_RANDOM_SUFFIX}"),
         )
 
         return cls(
-            dataset_manifest=dataset_manifest,
-            split_manifest=cls._build_split_manifest(
-                dataset_manifest,
+            manifest_dataset=mfst_dataset,
+            manifest_split=cls._build_split_manifest(
+                mfst_dataset,
                 int_seed,
                 flt_validation_ratio,
                 _set_str_validation_groups,
                 _dic_mix_ratio,
-                _lst_train_records,
-                _lst_validation_records,
+                _lst_smpl_train,
+                _lst_smpl_validation,
             ),
-            train_records=_lst_train_records,
-            validation_records=_lst_validation_records,
+            samples_train=_lst_smpl_train,
+            samples_validation=_lst_smpl_validation,
         )
 
-    def write(self, run_directory: RunDirectory) -> None:
+    def write(self, dir_run: DirRun) -> None:
         """Write train.jsonl, validation.jsonl and then split.json into train/.
 
         The JSON Lines files hold exactly the content split_revision was
@@ -152,87 +155,89 @@ class PreparedDataset:
         the three files already exists.
         """
         _tpl_str_file_paths: tuple[str, ...] = (
-            run_directory.train_file_path,
-            run_directory.validation_file_path,
-            run_directory.split_manifest_file_path,
+            dir_run.train_file_path,
+            dir_run.validation_file_path,
+            dir_run.split_manifest_file_path,
         )
         for _str_file_path in _tpl_str_file_paths:
             if Path(_str_file_path).exists():
                 raise FileExistsError(f"{_str_file_path} already exists.")
 
-        Path(run_directory.train_directory).mkdir(parents=True, exist_ok=True)
-        for _str_file_path, _lst_records in (
-            (run_directory.train_file_path, self.train_records),
-            (run_directory.validation_file_path, self.validation_records),
+        Path(dir_run.train_directory).mkdir(parents=True, exist_ok=True)
+        for _str_file_path, _lst_smpl_output in (
+            (dir_run.train_file_path, self.samples_train),
+            (dir_run.validation_file_path, self.samples_validation),
         ):
             with Path(_str_file_path).open(
                 "x", encoding="utf-8", newline="\n"
-            ) as _file:
-                _file.write(self._to_json_lines(_lst_records))
-        self.split_manifest.write(run_directory.split_manifest_file_path)
+            ) as _file_samples:
+                _file_samples.write(self._to_json_lines(_lst_smpl_output))
+        self.manifest_split.write(dir_run.split_manifest_file_path)
 
     # endregion Public Methods
 
     # region Internal Methods
 
     @staticmethod
-    def _to_json_lines(lst_records: list[PromptCompletionRecord]) -> str:
-        """Return records as JSON Lines content, one LF-terminated line each."""
-        return "".join(f"{_rec.to_json_line()}\n" for _rec in lst_records)
+    def _to_json_lines(lst_smpl_output: list[SmplPromptCompletion]) -> str:
+        """Return samples as JSON Lines content, one LF-terminated line each."""
+        return "".join(
+            f"{_smpl_output.to_json_line()}\n" for _smpl_output in lst_smpl_output
+        )
 
     @staticmethod
     def _validate_arguments(
-        dataset_manifest: DatasetManifest,
-        lst_records: Sequence[DatasetRecordBase],
+        mfst_dataset: MfstDataset,
+        seq_smpl_source: Sequence[SampleBase],
         flt_validation_ratio: float,
         dic_mix_ratio: dict[str, float] | None,
     ) -> None:
-        """Reject unsupported data types, mismatched records and invalid ratios."""
-        if dataset_manifest.data_type not in DIC_TYP_RECORD_BY_DATA_TYPE:
+        """Reject unsupported data types, mismatched samples and invalid ratios."""
+        if mfst_dataset.data_type not in DIC_TYP_SAMPLE_BY_DATA_TYPE:
             raise ValueValidationNotAllowedError(
-                obj_field=signature(PreparedDataset.from_dataset).parameters[
-                    "dataset_manifest"
+                obj_field=signature(DatasetPrepared.from_dataset).parameters[
+                    "mfst_dataset"
                 ],
-                obj_actual=dataset_manifest.data_type,
-                tpl_allowed_values=tuple(DIC_TYP_RECORD_BY_DATA_TYPE),
+                obj_actual=mfst_dataset.data_type,
+                tpl_allowed_values=tuple(DIC_TYP_SAMPLE_BY_DATA_TYPE),
             )
-        if len(lst_records) != dataset_manifest.record_count:
+        if len(seq_smpl_source) != mfst_dataset.record_count:
             raise ValueValidationError(
-                obj_field=signature(PreparedDataset.from_dataset).parameters[
-                    "lst_records"
+                obj_field=signature(DatasetPrepared.from_dataset).parameters[
+                    "seq_smpl_source"
                 ],
-                obj_expected=dataset_manifest.record_count,
-                obj_actual=len(lst_records),
+                obj_expected=mfst_dataset.record_count,
+                obj_actual=len(seq_smpl_source),
             )
         if not 0 < flt_validation_ratio < 1:
             raise ValueValidationRangeError(
-                obj_field=signature(PreparedDataset.from_dataset).parameters[
+                obj_field=signature(DatasetPrepared.from_dataset).parameters[
                     "flt_validation_ratio"
                 ],
                 obj_actual=flt_validation_ratio,
-                flt_minimum=0,
-                flt_maximum=1,
+                num_minimum=0,
+                num_maximum=1,
                 bol_is_minimum_inclusive=False,
                 bol_is_maximum_inclusive=False,
                 bol_is_finite_required=True,
             )
         for _str_kind, _flt_ratio in (dic_mix_ratio or {}).items():
-            if _str_kind not in dataset_manifest.kind_counts:
+            if _str_kind not in mfst_dataset.kind_counts:
                 raise ValueValidationNotAllowedError(
-                    obj_field=signature(PreparedDataset.from_dataset).parameters[
+                    obj_field=signature(DatasetPrepared.from_dataset).parameters[
                         "dic_mix_ratio"
                     ],
                     obj_actual=_str_kind,
-                    tpl_allowed_values=tuple(dataset_manifest.kind_counts),
+                    tpl_allowed_values=tuple(mfst_dataset.kind_counts),
                 )
             if not 0 <= _flt_ratio <= 1:
                 raise ValueValidationRangeError(
-                    obj_field=signature(PreparedDataset.from_dataset).parameters[
+                    obj_field=signature(DatasetPrepared.from_dataset).parameters[
                         "dic_mix_ratio"
                     ],
                     obj_actual=_flt_ratio,
-                    flt_minimum=0,
-                    flt_maximum=1,
+                    num_minimum=0,
+                    num_maximum=1,
                     bol_is_minimum_inclusive=True,
                     bol_is_maximum_inclusive=True,
                     bol_is_finite_required=True,
@@ -240,27 +245,27 @@ class PreparedDataset:
 
     @staticmethod
     def _to_prompt_completion(
-        dataset_manifest: DatasetManifest, rec_record: DatasetRecordBase
-    ) -> PromptCompletionRecord:
-        """Convert language modeling records and pass prompt/completion through."""
-        if isinstance(rec_record, LanguageModelingRecord):
-            return rec_record.to_prompt_completion()
-        if isinstance(rec_record, PromptCompletionRecord):
-            return rec_record
+        mfst_dataset: MfstDataset, smpl_source: SampleBase
+    ) -> SmplPromptCompletion:
+        """Convert language modeling samples and pass prompt/completion through."""
+        if isinstance(smpl_source, SmplLanguageModeling):
+            return smpl_source.to_prompt_completion()
+        if isinstance(smpl_source, SmplPromptCompletion):
+            return smpl_source
         raise DatasetDataTypeMismatchError(
-            dataset_manifest.data_type, rec_record.DATA_TYPE
+            mfst_dataset.data_type, smpl_source.DATA_TYPE
         )
 
     @staticmethod
     def _select_validation_groups(
-        lst_records: list[PromptCompletionRecord],
+        lst_smpl_converted: list[SmplPromptCompletion],
         flt_validation_ratio: float,
         random_split: random.Random,
     ) -> set[str]:
         """Pick validation groups separately for each kind."""
         _dic_set_str_kind_groups: dict[str, set[str]] = defaultdict(set)
-        for _rec in lst_records:
-            _dic_set_str_kind_groups[_rec.kind].add(_rec.group)
+        for _smpl_converted in lst_smpl_converted:
+            _dic_set_str_kind_groups[_smpl_converted.kind].add(_smpl_converted.group)
 
         _set_str_validation_groups: set[str] = set()
         for _str_kind in sorted(_dic_set_str_kind_groups):
@@ -280,25 +285,27 @@ class PreparedDataset:
 
     @staticmethod
     def _ensure_train_kinds(
-        dataset_manifest: DatasetManifest,
-        lst_train_records: list[PromptCompletionRecord],
+        mfst_dataset: MfstDataset,
+        lst_smpl_train: list[SmplPromptCompletion],
     ) -> None:
         """Stop when a group shared across kinds left a kind with no train group."""
-        _set_str_train_kinds: set[str] = {_rec.kind for _rec in lst_train_records}
-        for _str_kind in dataset_manifest.kind_counts:
+        _set_str_train_kinds: set[str] = {
+            _smpl_train.kind for _smpl_train in lst_smpl_train
+        }
+        for _str_kind in mfst_dataset.kind_counts:
             if _str_kind not in _set_str_train_kinds:
                 raise DatasetKindGroupInsufficientError(_str_kind, 0, 1)
 
     @staticmethod
     def _mix_train_by_kind(
-        lst_train_records: list[PromptCompletionRecord],
+        lst_smpl_train: list[SmplPromptCompletion],
         dic_mix_ratio: dict[str, float],
         random_mix: random.Random,
-    ) -> list[PromptCompletionRecord]:
-        """Keep round(count x ratio) train records per kind, at least one when above 0."""
+    ) -> list[SmplPromptCompletion]:
+        """Keep round(count x ratio) train samples per kind, at least one when above 0."""
         _dic_lst_int_kind_indexes: dict[str, list[int]] = defaultdict(list)
-        for _int_index, _rec in enumerate(lst_train_records):
-            _dic_lst_int_kind_indexes[_rec.kind].append(_int_index)
+        for _int_index, _smpl_train in enumerate(lst_smpl_train):
+            _dic_lst_int_kind_indexes[_smpl_train.kind].append(_int_index)
 
         _set_int_kept_indexes: set[int] = set()
         for _str_kind in sorted(_dic_lst_int_kind_indexes):
@@ -313,37 +320,44 @@ class PreparedDataset:
                 random_mix.sample(_lst_int_indexes, _int_keep_count)
             )
         return [
-            _rec
-            for _int_index, _rec in enumerate(lst_train_records)
+            _smpl_train
+            for _int_index, _smpl_train in enumerate(lst_smpl_train)
             if _int_index in _set_int_kept_indexes
         ]
 
     @staticmethod
     def _build_split_manifest(
-        dataset_manifest: DatasetManifest,
+        mfst_dataset: MfstDataset,
         int_seed: int,
         flt_validation_ratio: float,
         set_str_validation_groups: set[str],
         dic_mix_ratio: dict[str, float],
-        lst_train_records: list[PromptCompletionRecord],
-        lst_validation_records: list[PromptCompletionRecord],
-    ) -> SplitManifest:
+        lst_smpl_train: list[SmplPromptCompletion],
+        lst_smpl_validation: list[SmplPromptCompletion],
+    ) -> MfstSplit:
         """Describe the final split with a revision of its serialized content."""
-        return SplitManifest(
-            split_revision=SplitManifest.compute_revision(
-                PreparedDataset._to_json_lines(lst_train_records),
-                PreparedDataset._to_json_lines(lst_validation_records),
+        return MfstSplit(
+            split_revision=MfstSplit.compute_revision(
+                DatasetPrepared._to_json_lines(lst_smpl_train),
+                DatasetPrepared._to_json_lines(lst_smpl_validation),
             ),
-            data_revision=dataset_manifest.data_revision,
+            data_revision=mfst_dataset.data_revision,
             seed=int_seed,
             validation_ratio=flt_validation_ratio,
             validation_groups=sorted(set_str_validation_groups),
             mix_ratio=dict(sorted(dic_mix_ratio.items())),
             train_kind_counts=dict(
-                sorted(Counter(_rec.kind for _rec in lst_train_records).items())
+                sorted(
+                    Counter(_smpl_train.kind for _smpl_train in lst_smpl_train).items()
+                )
             ),
             validation_kind_counts=dict(
-                sorted(Counter(_rec.kind for _rec in lst_validation_records).items())
+                sorted(
+                    Counter(
+                        _smpl_validation.kind
+                        for _smpl_validation in lst_smpl_validation
+                    ).items()
+                )
             ),
             create_at=datetime.now(UTC),
         )

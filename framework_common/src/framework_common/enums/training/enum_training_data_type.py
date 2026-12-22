@@ -4,7 +4,7 @@ from enum import Enum
 
 
 class EnumTrainingDataType(Enum):
-    """Identify the record shape of a training dataset, independent of the method."""
+    """Identify the sample shape of a training dataset, independent of the method."""
 
     # region Constants
 

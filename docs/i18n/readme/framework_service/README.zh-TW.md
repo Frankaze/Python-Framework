@@ -44,7 +44,7 @@ Query 可繼承 `DmAssignedBase`，支援運算的 Update 繼承 `DmUpdateBase`�
 
 ## 更新運算
 
-Setter 使用 `_parse_update_value(property_field, value)` 取得 operand。一般值採 `ASSIGN`，`(value, operation)` 可指定運算。各欄位聲明支援的運算，數字可加值、文字可附加，列舉、布林和日期只允許指派。Setter 直接定義值與 tuple 的型別。
+Setter 使用 `_parse_update_value(prop_field, obj_value)` 取得 operand。一般值採 `ASSIGN`，`(value, operation)` 可指定運算。各欄位聲明支援的運算，數字可加值、文字可附加，列舉、布林和日期只允許指派。Setter 直接定義值與 tuple 的型別。
 
 ```python
 from framework_common.enums.enum_update_operation import EnumUpdateOperation

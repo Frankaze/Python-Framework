@@ -123,13 +123,13 @@ class AccessLevelGuard:
         return Depends(self._dic_fnc_checks[enm_access_level])
 
     def audit_routes(
-        self, app: FastAPI, set_str_excluded_paths: frozenset[str] = frozenset()
+        self, app_api: FastAPI, set_str_excluded_paths: frozenset[str] = frozenset()
     ) -> None:
         """Raise when any API route lacks a require() dependency from this guard.
 
         Call it once after every router is included. Since FastAPI 0.16x,
         include_router keeps routers nested instead of copying their routes
-        into app.routes, so the audit walks iter_route_contexts(), the public
+        into app_api.routes, so the audit walks iter_route_contexts(), the public
         iterator FastAPI's OpenAPI generator uses. Each context carries the
         full path and the dependencies merged from include_router, the router
         and the route. Mounted sub-applications, such as MCP, are not API
@@ -138,7 +138,7 @@ class AccessLevelGuard:
         _set_fnc_checks: set[Callable[..., Caller]] = set(self._dic_fnc_checks.values())
         _lst_str_missing: list[str] = [
             f"{', '.join(sorted(_rtc_route.methods or ()))} {_rtc_route.path}"
-            for _rtc_route in iter_route_contexts(app.routes)
+            for _rtc_route in iter_route_contexts(app_api.routes)
             if isinstance(_rtc_route.original_route, APIRoute)
             and _rtc_route.path not in set_str_excluded_paths
             and not any(

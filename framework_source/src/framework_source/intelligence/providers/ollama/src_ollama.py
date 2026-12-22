@@ -130,14 +130,14 @@ class SrcOllama(SourceModelProviderBase):
 
     def _validate_base_url(self, str_base_url: str) -> str:
         """Accept http(s) URLs; require a loopback host unless disabled."""
-        _spl_url: SplitResult = urlsplit(str_base_url.strip())
-        if _spl_url.scheme not in ("http", "https") or not _spl_url.hostname:
+        _splr_url: SplitResult = urlsplit(str_base_url.strip())
+        if _splr_url.scheme not in ("http", "https") or not _splr_url.hostname:
             raise ValueError("Ollama base URL must be an http(s) URL with a host.")
-        if self._bol_loopback_only and not self._is_loopback_host(_spl_url.hostname):
+        if self._bol_loopback_only and not self._is_loopback_host(_splr_url.hostname):
             raise ValueError("Ollama base URL must point to a loopback host.")
-        if _spl_url.query or _spl_url.fragment:
+        if _splr_url.query or _splr_url.fragment:
             raise ValueError("Ollama base URL must not contain a query or fragment.")
-        return f"{_spl_url.scheme}://{_spl_url.netloc}{_spl_url.path.rstrip('/')}"
+        return f"{_splr_url.scheme}://{_splr_url.netloc}{_splr_url.path.rstrip('/')}"
 
     @classmethod
     def _is_loopback_host(cls, str_host: str) -> bool:

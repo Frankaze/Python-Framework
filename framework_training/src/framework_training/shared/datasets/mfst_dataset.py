@@ -20,21 +20,21 @@ from framework_common.errors.standalones.training.dataset_revision_mismatch_erro
 from framework_common.errors.standalones.validation.value_validation_error import (
     ValueValidationRequiredError,
 )
-from framework_training.shared.dataset.record.dataset_record_base import (
-    DatasetRecordBase,
+from framework_training.shared.datasets.samples.sample_base import (
+    SampleBase,
 )
-from framework_training.shared.manifest.manifest_base import ManifestBase
+from framework_training.shared.manifests.manifest_base import ManifestBase
 
 INT_FORMAT_VERSION: int = 2
 
 
 @dataclass(frozen=True, kw_only=True)
-class DatasetManifest(ManifestBase):
-    """Identify a dataset by the hash of its content and summarize its records.
+class MfstDataset(ManifestBase):
+    """Identify a dataset by the hash of its content and summarize its samples.
 
-    data_revision is the SHA-256 of the JSON Lines content, so the same records
+    data_revision is the SHA-256 of the JSON Lines content, so the same samples
     in the same order always produce the same revision. A dataset holds exactly
-    one data type. source tells where the records came from, such as the
+    one data type. source tells where the samples came from, such as the
     synthesizer names or the imported hand-written file. extra holds
     product-specific values (for example prompt_template); the Framework
     stores them without interpreting them.
@@ -57,36 +57,40 @@ class DatasetManifest(ManifestBase):
     # region Public Methods
 
     @classmethod
-    def from_records(
+    def from_samples(
         cls,
-        lst_records: Sequence[DatasetRecordBase],
+        seq_smpl_source: Sequence[SampleBase],
         str_content: str,
         str_source: str,
         dic_extra: dict[str, object] | None = None,
     ) -> Self:
-        """Build the manifest for records already serialized as str_content.
+        """Build the manifest for samples already serialized as str_content.
 
-        Records must not be empty and must share one data type.
+        Samples must not be empty and must share one data type.
         """
-        if not lst_records:
+        if not seq_smpl_source:
             raise ValueValidationRequiredError(
-                obj_field=signature(DatasetManifest.from_records).parameters[
-                    "lst_records"
+                obj_field=signature(MfstDataset.from_samples).parameters[
+                    "seq_smpl_source"
                 ],
-                obj_actual=lst_records,
+                obj_actual=seq_smpl_source,
             )
-        _enm_data_type: EnumTrainingDataType = lst_records[0].DATA_TYPE
-        for _rec in lst_records:
-            if _rec.DATA_TYPE != _enm_data_type:
-                raise DatasetDataTypeMismatchError(_enm_data_type, _rec.DATA_TYPE)
+        _enm_data_type: EnumTrainingDataType = seq_smpl_source[0].DATA_TYPE
+        for _smpl_source in seq_smpl_source:
+            if _smpl_source.DATA_TYPE != _enm_data_type:
+                raise DatasetDataTypeMismatchError(
+                    _enm_data_type, _smpl_source.DATA_TYPE
+                )
 
         return cls(
             data_revision=cls.compute_revision(str_content),
             source=str_source,
             data_type=_enm_data_type,
-            record_count=len(lst_records),
-            kind_counts=_count([_rec.kind for _rec in lst_records]),
-            group_counts=_count([_rec.group for _rec in lst_records]),
+            record_count=len(seq_smpl_source),
+            kind_counts=_count([_smpl_source.kind for _smpl_source in seq_smpl_source]),
+            group_counts=_count(
+                [_smpl_source.group for _smpl_source in seq_smpl_source]
+            ),
             extra=dict(dic_extra or {}),
             create_at=datetime.now(UTC),
         )

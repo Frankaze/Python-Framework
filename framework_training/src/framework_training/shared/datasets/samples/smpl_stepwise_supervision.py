@@ -1,4 +1,4 @@
-"""Stepwise supervision record used by process reward model training."""
+"""Stepwise supervision sample used by process reward model training."""
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -6,13 +6,13 @@ from typing import ClassVar
 from framework_common.enums.training.enum_training_data_type import (
     EnumTrainingDataType,
 )
-from framework_training.shared.dataset.record.dataset_record_base import (
-    DatasetRecordBase,
+from framework_training.shared.datasets.samples.sample_base import (
+    SampleBase,
 )
 
 
 @dataclass(frozen=True, kw_only=True)
-class StepwiseSupervisionRecord(DatasetRecordBase):
+class SmplStepwiseSupervision(SampleBase):
     """Label each reasoning step; TRL supports only the standard text form here."""
 
     # region Constants

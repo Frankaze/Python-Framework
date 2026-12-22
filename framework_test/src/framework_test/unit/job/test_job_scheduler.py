@@ -147,7 +147,7 @@ def test_start_schedules_enabled_jobs(
     _scheduler.start()
 
     assert _scheduler.is_running
-    assert fake_recorder.interrupted_at[0].tzinfo is UTC
+    assert fake_recorder.interrupt_at[0].tzinfo is UTC
     _job: Job = _scheduler._scheduler.get_job(JOB_KEY)
     assert _job.max_instances == 1
     assert _job.coalesce is True
@@ -206,7 +206,7 @@ def test_start_rejects_invalid_job_before_any_side_effect(
         _scheduler.start()
 
     assert not _scheduler.is_running
-    assert fake_recorder.interrupted_at == []
+    assert fake_recorder.interrupt_at == []
 
 
 @pytest.mark.unit
@@ -321,7 +321,7 @@ def test_run_now_records_manual_execution(
     assert _execution.finish_at >= _execution.start_at
     assert _job_service.contexts[0].execution_id == 101
     assert not _scheduler.is_running
-    assert fake_recorder.interrupted_at == []
+    assert fake_recorder.interrupt_at == []
 
 
 @pytest.mark.unit

@@ -3,13 +3,13 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from framework_training.shared.manifest.manifest_base import ManifestBase
+from framework_training.shared.manifests.manifest_base import ManifestBase
 
 INT_FORMAT_VERSION: int = 1
 
 
 @dataclass(frozen=True, kw_only=True)
-class ExportManifest(ManifestBase):
+class MfstExport(ManifestBase):
     """Link a GGUF file to its adapter and the tools that produced it.
 
     One adapter may be exported many times, for example with different

@@ -5,11 +5,11 @@ import json
 from dataclasses import dataclass, fields, is_dataclass
 from enum import Enum
 
-from framework_training.shared.config.data_config import DataConfig
-from framework_training.shared.config.model_config import ModelConfig
-from framework_training.shared.config.trainer_config import (
+from framework_training.shared.configs.cfg_data import CfgData
+from framework_training.shared.configs.cfg_model import CfgModel
+from framework_training.shared.configs.cfg_trainer import (
     STR_HASH_EXCLUDED_METADATA_KEY,
-    TrainerConfig,
+    CfgTrainer,
 )
 
 INT_HASH_FORMAT_VERSION: int = 1
@@ -17,20 +17,20 @@ STR_HASH_FORMAT_VERSION_KEY: str = "hash_format_version"
 
 
 @dataclass(frozen=True, kw_only=True)
-class TrainingConfig:
+class CfgTraining:
     """Group the model, data and trainer settings that define an experiment.
 
     Every value that can change the trained adapter belongs here, so equal
-    hashes mean equal experiments. Machine paths live in MachineConfig and stay
+    hashes mean equal experiments. Machine paths live in CfgMachine and stay
     out of the hash. Values are validated by function_config when read from
     TOML.
     """
 
     # region Attributes
 
-    model: ModelConfig
-    data: DataConfig
-    trainer: TrainerConfig
+    model: CfgModel
+    data: CfgData
+    trainer: CfgTrainer
 
     # endregion Attributes
 
@@ -65,9 +65,11 @@ class TrainingConfig:
     def _to_hash_dict(cls, obj_config: object) -> dict[str, object]:
         """Return a config dataclass as JSON values without hash excluded fields."""
         return {
-            _field.name: cls._to_hash_value(getattr(obj_config, _field.name))
-            for _field in fields(obj_config)
-            if not _field.metadata.get(STR_HASH_EXCLUDED_METADATA_KEY, False)
+            _field_config.name: cls._to_hash_value(
+                getattr(obj_config, _field_config.name)
+            )
+            for _field_config in fields(obj_config)
+            if not _field_config.metadata.get(STR_HASH_EXCLUDED_METADATA_KEY, False)
         }
 
     @classmethod

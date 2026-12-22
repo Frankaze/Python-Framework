@@ -15,15 +15,16 @@ from framework_common.errors.standalones.validation.type_validation_error import
     TypeValidationError,
 )
 from framework_common.errors.standalones.validation.value_validation_error import (
+    RangeNumber,
     ValueValidationNotAllowedError,
     ValueValidationRangeError,
     ValueValidationRequiredError,
 )
-from framework_training.shared.config.data_config import DataConfig
-from framework_training.shared.config.machine_config import MachineConfig
-from framework_training.shared.config.model_config import ModelConfig
-from framework_training.shared.config.trainer_config import TrainerConfig
-from framework_training.shared.config.training_config import TrainingConfig
+from framework_training.shared.configs.cfg_data import CfgData
+from framework_training.shared.configs.cfg_machine import CfgMachine
+from framework_training.shared.configs.cfg_model import CfgModel
+from framework_training.shared.configs.cfg_trainer import CfgTrainer
+from framework_training.shared.configs.cfg_training import CfgTraining
 
 TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED: tuple[EnumTrainingQuantization, ...] = (
     EnumTrainingQuantization.NF4,
@@ -31,7 +32,7 @@ TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED: tuple[EnumTrainingQuantization, ...] = (
 )
 
 
-def read_training_config(str_file_path: str) -> TrainingConfig:
+def read_training_config(str_file_path: str) -> CfgTraining:
     """Read training.toml with [model], [data] and [trainer] sections.
 
     Every field is required and unknown keys are rejected, so the file always
@@ -39,45 +40,45 @@ def read_training_config(str_file_path: str) -> TrainingConfig:
     errors when a section or value is missing, mistyped or out of range.
     """
     _dic_sections: dict[str, object] = _read_toml(str_file_path)
-    _dic_obj_fields: dict[str, Parameter] = dict(signature(TrainingConfig).parameters)
+    _dic_obj_fields: dict[str, Parameter] = dict(signature(CfgTraining).parameters)
     _ensure_keys(_dic_sections, _dic_obj_fields)
 
-    model_config: ModelConfig = _create_config(
-        ModelConfig, _dic_obj_fields["model"], _dic_sections["model"]
+    _cfg_model: CfgModel = _create_config(
+        CfgModel, _dic_obj_fields["model"], _dic_sections["model"]
     )
-    data_config: DataConfig = _create_config(
-        DataConfig, _dic_obj_fields["data"], _dic_sections["data"]
+    _cfg_data: CfgData = _create_config(
+        CfgData, _dic_obj_fields["data"], _dic_sections["data"]
     )
-    trainer_config: TrainerConfig = _create_config(
-        TrainerConfig, _dic_obj_fields["trainer"], _dic_sections["trainer"]
+    _cfg_trainer: CfgTrainer = _create_config(
+        CfgTrainer, _dic_obj_fields["trainer"], _dic_sections["trainer"]
     )
-    _validate_model_config(model_config)
-    _validate_data_config(data_config)
-    _validate_trainer_config(trainer_config)
+    _validate_model_config(_cfg_model)
+    _validate_data_config(_cfg_data)
+    _validate_trainer_config(_cfg_trainer)
 
-    return TrainingConfig(model=model_config, data=data_config, trainer=trainer_config)
+    return CfgTraining(model=_cfg_model, data=_cfg_data, trainer=_cfg_trainer)
 
 
-def read_machine_config(str_file_path: str) -> MachineConfig:
-    """Read local.toml, whose top level holds the MachineConfig fields.
+def read_machine_config(str_file_path: str) -> CfgMachine:
+    """Read local.toml, whose top level holds the CfgMachine fields.
 
     Every field is required and must be a non-empty path string.
     """
     _dic_values: dict[str, object] = _read_toml(str_file_path)
-    machine_config: MachineConfig = _create_config(
-        MachineConfig,
+    _cfg_machine: CfgMachine = _create_config(
+        CfgMachine,
         signature(read_machine_config).parameters["str_file_path"],
         _dic_values,
     )
-    for _field in fields(MachineConfig):
-        _ensure_not_empty(machine_config, _field.name)
-    return machine_config
+    for _field_config in fields(CfgMachine):
+        _ensure_not_empty(_cfg_machine, _field_config.name)
+    return _cfg_machine
 
 
 def _read_toml(str_file_path: str) -> dict[str, object]:
     """Return the parsed TOML document."""
-    with Path(str_file_path).open("rb") as _file:
-        return tomllib.load(_file)
+    with Path(str_file_path).open("rb") as _file_config:
+        return tomllib.load(_file_config)
 
 
 def _ensure_keys(
@@ -109,7 +110,7 @@ def _create_config[TConfig](
     _ensure_keys(obj_values, _dic_obj_fields)
 
     _dic_obj_field_types: dict[str, object] = {
-        _field.name: _field.type for _field in fields(typ_config)
+        _field_config.name: _field_config.type for _field_config in fields(typ_config)
     }
     return typ_config(
         **{
@@ -129,13 +130,15 @@ def _convert_value(obj_field: Parameter, obj_type: object, obj_value: object) ->
     as a number.
     """
     if isinstance(obj_type, type) and issubclass(obj_type, Enum):
-        _tpl_values: tuple[object, ...] = tuple(_enm.value for _enm in obj_type)
+        _tpl_values: tuple[object, ...] = tuple(
+            _enm_member.value for _enm_member in obj_type
+        )
         if obj_value not in _tpl_values:
             raise ValueValidationNotAllowedError(obj_field, obj_value, _tpl_values)
         return obj_type(obj_value)
 
-    _typ_origin: object = get_origin(obj_type)
-    if _typ_origin is tuple:
+    _obj_origin: object = get_origin(obj_type)
+    if _obj_origin is tuple:
         if not isinstance(obj_value, list):
             raise TypeValidationError(
                 obj_field, list, type(obj_value), bol_is_none_allowed=False
@@ -144,7 +147,7 @@ def _convert_value(obj_field: Parameter, obj_type: object, obj_value: object) ->
             _convert_value(obj_field, get_args(obj_type)[0], _obj_item)
             for _obj_item in obj_value
         )
-    if _typ_origin is dict:
+    if _obj_origin is dict:
         if not isinstance(obj_value, dict):
             raise TypeValidationError(
                 obj_field, dict, type(obj_value), bol_is_none_allowed=False
@@ -173,66 +176,60 @@ def _convert_value(obj_field: Parameter, obj_type: object, obj_value: object) ->
     return obj_value
 
 
-def _validate_model_config(model_config: ModelConfig) -> None:
+def _validate_model_config(cfg_model: CfgModel) -> None:
     """Check model identity, quantization combination and LoRA ranges."""
-    _ensure_not_empty(model_config, "base_model")
-    _ensure_not_empty(model_config, "base_model_revision")
+    _ensure_not_empty(cfg_model, "base_model")
+    _ensure_not_empty(cfg_model, "base_model_revision")
     if (
-        model_config.double_quantization
-        and model_config.quantization not in TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED
+        cfg_model.double_quantization
+        and cfg_model.quantization not in TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED
     ):
         raise ValueValidationNotAllowedError(
-            _field_of(ModelConfig, "double_quantization"), True, (False,)
+            _field_of(CfgModel, "double_quantization"), True, (False,)
         )
-    _ensure_range(model_config, "lora_r", 1, None, bol_is_maximum_inclusive=False)
-    _ensure_range(model_config, "lora_alpha", 1, None, bol_is_maximum_inclusive=False)
-    _ensure_range(
-        model_config, "lora_dropout", 0.0, 1.0, bol_is_maximum_inclusive=False
-    )
-    if not model_config.lora_target_modules or not all(
-        model_config.lora_target_modules
-    ):
+    _ensure_range(cfg_model, "lora_r", 1, None, bol_is_maximum_inclusive=False)
+    _ensure_range(cfg_model, "lora_alpha", 1, None, bol_is_maximum_inclusive=False)
+    _ensure_range(cfg_model, "lora_dropout", 0.0, 1.0, bol_is_maximum_inclusive=False)
+    if not cfg_model.lora_target_modules or not all(cfg_model.lora_target_modules):
         raise ValueValidationRequiredError(
-            _field_of(ModelConfig, "lora_target_modules"),
-            model_config.lora_target_modules,
+            _field_of(CfgModel, "lora_target_modules"),
+            cfg_model.lora_target_modules,
         )
 
 
-def _validate_data_config(data_config: DataConfig) -> None:
+def _validate_data_config(cfg_data: CfgData) -> None:
     """Check split ratio, mix ratios and maximum length."""
     _ensure_range(
-        data_config,
+        cfg_data,
         "validation_ratio",
         0.0,
         1.0,
         bol_is_minimum_inclusive=False,
         bol_is_maximum_inclusive=False,
     )
-    for _flt_ratio in data_config.mix_ratio.values():
+    for _flt_ratio in cfg_data.mix_ratio.values():
         _ensure_number_in_range(
-            _field_of(DataConfig, "mix_ratio"),
+            _field_of(CfgData, "mix_ratio"),
             _flt_ratio,
             0.0,
             1.0,
             bol_is_minimum_inclusive=True,
             bol_is_maximum_inclusive=True,
         )
-    _ensure_range(data_config, "max_length", 1, None, bol_is_maximum_inclusive=False)
+    _ensure_range(cfg_data, "max_length", 1, None, bol_is_maximum_inclusive=False)
 
 
-def _validate_trainer_config(trainer_config: TrainerConfig) -> None:
+def _validate_trainer_config(cfg_trainer: CfgTrainer) -> None:
     """Check learning rate, warmup and every count is positive."""
     _ensure_range(
-        trainer_config,
+        cfg_trainer,
         "learning_rate",
         0.0,
         None,
         bol_is_minimum_inclusive=False,
         bol_is_maximum_inclusive=False,
     )
-    _ensure_range(
-        trainer_config, "warmup_ratio", 0.0, 1.0, bol_is_maximum_inclusive=False
-    )
+    _ensure_range(cfg_trainer, "warmup_ratio", 0.0, 1.0, bol_is_maximum_inclusive=False)
     for _str_name in (
         "num_epochs",
         "batch_size",
@@ -242,9 +239,7 @@ def _validate_trainer_config(trainer_config: TrainerConfig) -> None:
         "logging_steps",
         "save_total_limit",
     ):
-        _ensure_range(
-            trainer_config, _str_name, 1, None, bol_is_maximum_inclusive=False
-        )
+        _ensure_range(cfg_trainer, _str_name, 1, None, bol_is_maximum_inclusive=False)
 
 
 def _ensure_not_empty(obj_config: object, str_name: str) -> None:
@@ -259,8 +254,8 @@ def _ensure_not_empty(obj_config: object, str_name: str) -> None:
 def _ensure_range(
     obj_config: object,
     str_name: str,
-    flt_minimum: float | None,
-    flt_maximum: float | None,
+    num_minimum: RangeNumber | None,
+    num_maximum: RangeNumber | None,
     *,
     bol_is_minimum_inclusive: bool = True,
     bol_is_maximum_inclusive: bool = True,
@@ -269,8 +264,8 @@ def _ensure_range(
     _ensure_number_in_range(
         _field_of(type(obj_config), str_name),
         getattr(obj_config, str_name),
-        flt_minimum,
-        flt_maximum,
+        num_minimum,
+        num_maximum,
         bol_is_minimum_inclusive=bol_is_minimum_inclusive,
         bol_is_maximum_inclusive=bol_is_maximum_inclusive,
     )
@@ -278,28 +273,28 @@ def _ensure_range(
 
 def _ensure_number_in_range(
     obj_field: Parameter,
-    flt_value: float,
-    flt_minimum: float | None,
-    flt_maximum: float | None,
+    num_value: RangeNumber,
+    num_minimum: RangeNumber | None,
+    num_maximum: RangeNumber | None,
     *,
     bol_is_minimum_inclusive: bool,
     bol_is_maximum_inclusive: bool,
 ) -> None:
     """Raise ValueValidationRangeError for a non-finite or out of range number."""
-    _bol_is_below: bool = flt_minimum is not None and (
-        flt_value < flt_minimum
-        or (not bol_is_minimum_inclusive and flt_value == flt_minimum)
+    _bol_is_below: bool = num_minimum is not None and (
+        num_value < num_minimum
+        or (not bol_is_minimum_inclusive and num_value == num_minimum)
     )
-    _bol_is_above: bool = flt_maximum is not None and (
-        flt_value > flt_maximum
-        or (not bol_is_maximum_inclusive and flt_value == flt_maximum)
+    _bol_is_above: bool = num_maximum is not None and (
+        num_value > num_maximum
+        or (not bol_is_maximum_inclusive and num_value == num_maximum)
     )
-    if not math.isfinite(flt_value) or _bol_is_below or _bol_is_above:
+    if not math.isfinite(num_value) or _bol_is_below or _bol_is_above:
         raise ValueValidationRangeError(
             obj_field,
-            flt_value,
-            flt_minimum,
-            flt_maximum,
+            num_value,
+            num_minimum,
+            num_maximum,
             bol_is_minimum_inclusive,
             bol_is_maximum_inclusive,
             True,

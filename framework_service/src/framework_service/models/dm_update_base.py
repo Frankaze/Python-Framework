@@ -37,7 +37,7 @@ class DmUpdateBase(DmAssignedBase):
 
     def _parse_update_value[TValue](
         self,
-        property_field: property,
+        prop_field: property,
         obj_value: TValue | tuple[TValue, EnumUpdateOperation],
         *,
         tpl_allowed_operations: tuple[EnumUpdateOperation, ...] = (
@@ -50,7 +50,7 @@ class DmUpdateBase(DmAssignedBase):
         if isinstance(obj_value, tuple):
             if len(obj_value) != 2:
                 raise ValueValidationLengthError(
-                    property_field,
+                    prop_field,
                     obj_value,
                     int_minimum_length=2,
                     int_maximum_length=2,
@@ -60,7 +60,7 @@ class DmUpdateBase(DmAssignedBase):
             _obj_operand, _enm_operation = obj_value
             if not isinstance(_enm_operation, EnumUpdateOperation):
                 raise TypeValidationError(
-                    property_field,
+                    prop_field,
                     EnumUpdateOperation,
                     type(_enm_operation),
                     bol_is_none_allowed=False,
@@ -69,17 +69,17 @@ class DmUpdateBase(DmAssignedBase):
             _obj_operand = obj_value
         if _enm_operation not in tpl_allowed_operations:
             raise ValueValidationNotAllowedError(
-                property_field,
+                prop_field,
                 _enm_operation,
                 tpl_allowed_values=tpl_allowed_operations,
             )
         if _obj_operand is None and _enm_operation is not EnumUpdateOperation.ASSIGN:
             raise ValueValidationNotAllowedError(
-                property_field,
+                prop_field,
                 None,
                 tpl_allowed_values=(EnumUpdateOperation.ASSIGN,),
             )
-        _str_field: str = property_field.fget.__name__
+        _str_field: str = prop_field.fget.__name__
         self._dic_enm_update_operations[_str_field] = _enm_operation
         self._set_str_assigned_fields.add(_str_field)
         return _obj_operand

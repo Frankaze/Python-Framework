@@ -112,4 +112,4 @@ _str_message: str = _enm_error.get_message(EnumLanguage.KO_KR)
 
 ## 驗證參數命名
 
-驗證 helper 接受 `obj_actual`，確認型別後使用具體的 `str` 或 `int` 區域變數。異質資訊使用 `obj_expected`、`obj_expected_format`、`obj_other` 等名稱。Tuple 參數使用 `tpl_allowed_values`，或使用二擇一的 `tpl_fields`、`tpl_actual`。範圍界限用 `flt_minimum`、`flt_maximum`，型別是 `float | None`。公開屬性仍使用 `field`、`actual_value`、`minimum`、`maximum` 等原名，呼叫端若用 keyword argument 應採上述參數名。
+驗證 helper 接受 `obj_actual`，確認型別後使用具體的 `str` 或 `int` 區域變數。異質資訊使用 `obj_expected`、`obj_expected_format`、`obj_other` 等名稱。Tuple 參數使用 `tpl_allowed_values`，或使用二擇一的 `tpl_fields`、`tpl_actual`。整數與字串驗證函式以 `prop_field` 接收 `property`。範圍界限用 `num_minimum`、`num_maximum`，型別為 `int | float | None`。公開屬性仍使用 `field`、`actual_value`、`minimum`、`maximum` 等原名，呼叫端若用 keyword argument 應採上述參數名。

@@ -18,8 +18,8 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationError,
     ValueValidationNotAllowedError,
 )
-from framework_training.shared.config.data_config import DataConfig
-from framework_training.shared.config.model_config import ModelConfig
+from framework_training.shared.configs.cfg_data import CfgData
+from framework_training.shared.configs.cfg_model import CfgModel
 
 STR_DOWNLOAD_METADATA_DIRECTORY: str = ".cache/huggingface/download"
 STR_DOWNLOAD_METADATA_PATTERN: str = "*.metadata"
@@ -80,7 +80,7 @@ def verify_chat_template_options(
     for _str_name in dic_options:
         if re.search(rf"\b{re.escape(_str_name)}\b", _str_template) is None:
             raise ValueValidationError(
-                signature(DataConfig).parameters["chat_template_options"],
+                signature(CfgData).parameters["chat_template_options"],
                 STR_CHAT_TEMPLATE_OPTION_EXPECTED,
                 _str_name,
             )
@@ -99,14 +99,14 @@ def verify_lora_target_modules(
     """
     with Path(str_directory, STR_MODEL_CONFIG_FILE_NAME).open(
         encoding="utf-8"
-    ) as _file:
-        _obj_model_type: object = json.load(_file).get(STR_MODEL_TYPE_KEY)
+    ) as _file_model_config:
+        _obj_model_type: object = json.load(_file_model_config).get(STR_MODEL_TYPE_KEY)
     _tpl_str_architectures: tuple[str, ...] = tuple(
-        _enm.value for _enm in EnumTrainingModelArchitecture
+        _enm_supported.value for _enm_supported in EnumTrainingModelArchitecture
     )
     if _obj_model_type not in _tpl_str_architectures:
         raise ValueValidationNotAllowedError(
-            signature(ModelConfig).parameters["base_model"],
+            signature(CfgModel).parameters["base_model"],
             _obj_model_type,
             _tpl_str_architectures,
         )
@@ -117,17 +117,17 @@ def verify_lora_target_modules(
     for _enm_module in tpl_enm_modules:
         if _enm_architecture not in _enm_module.architectures:
             raise ValueValidationNotAllowedError(
-                signature(ModelConfig).parameters["lora_target_modules"],
+                signature(CfgModel).parameters["lora_target_modules"],
                 _enm_module.value,
                 tuple(
-                    _enm.value
-                    for _enm in EnumTrainingLoraTargetModule
-                    if _enm_architecture in _enm.architectures
+                    _enm_target.value
+                    for _enm_target in EnumTrainingLoraTargetModule
+                    if _enm_architecture in _enm_target.architectures
                 ),
             )
 
 
 def _read_first_line(path_file: Path) -> str:
     """Return the first line of a UTF-8 text file without surrounding whitespace."""
-    with path_file.open(encoding="utf-8") as _file:
-        return _file.readline().strip()
+    with path_file.open(encoding="utf-8") as _file_metadata:
+        return _file_metadata.readline().strip()

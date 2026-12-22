@@ -6,7 +6,7 @@ from framework_common.errors.error_container_base import ErrorContainerBase
 
 
 def validate(
-    property_field: property,
+    prop_field: property,
     obj_actual: object,
     *,
     int_maximum_length: int,
@@ -21,20 +21,20 @@ def validate(
         return
     if not isinstance(obj_actual, str):
         raise typ_container.TypeValidationError(
-            property_field,
+            prop_field,
             str,
             type(obj_actual),
             bol_is_none_allowed=bol_is_none_allowed,
         )
     _str_actual: str = obj_actual
     if not _str_actual.strip():
-        raise typ_container.ValueValidationRequiredError(property_field, _str_actual)
+        raise typ_container.ValueValidationRequiredError(prop_field, _str_actual)
     _int_length: int = (
         len(_str_actual.encode("utf-16-le")) // 2 if bol_use_utf16 else len(_str_actual)
     )
     if _int_length > int_maximum_length:
         raise typ_container.ValueValidationLengthError(
-            property_field,
+            prop_field,
             _str_actual,
             1,
             int_maximum_length,
@@ -43,9 +43,9 @@ def validate(
         )
     if bol_is_ascii_only and not _str_actual.isascii():
         raise typ_container.ValueValidationCharacterSetError(
-            property_field, _str_actual, "ascii"
+            prop_field, _str_actual, "ascii"
         )
     if bol_require_trimmed and _str_actual != _str_actual.strip():
         raise typ_container.ValueValidationFormatError(
-            property_field, _str_actual, re.compile(r"\S(?:.*\S)?", re.DOTALL)
+            prop_field, _str_actual, re.compile(r"\S(?:.*\S)?", re.DOTALL)
         )

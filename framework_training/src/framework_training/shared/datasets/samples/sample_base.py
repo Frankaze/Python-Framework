@@ -1,4 +1,4 @@
-"""Shared fields and JSON Lines conversion for training dataset records."""
+"""Shared fields and JSON Lines conversion for training dataset samples."""
 
 import json
 from abc import ABC
@@ -11,14 +11,14 @@ from framework_common.enums.training.enum_training_data_type import (
 
 
 @dataclass(frozen=True, kw_only=True)
-class DatasetRecordBase(ABC):
+class SampleBase(ABC):
     """Carry bookkeeping fields shared by every dataset type.
 
     kind labels the sample category for mixing ratios and per-kind metrics.
     group keeps related samples on the same side of the train/validation split.
     meta stores tracing notes; it is removed before data reaches the trainer.
     Each subclass sets DATA_TYPE, so the dataset type is known from the class
-    alone, before any record is parsed.
+    alone, before any sample is parsed.
     """
 
     # region Constants
@@ -38,23 +38,23 @@ class DatasetRecordBase(ABC):
     # region Public Methods
 
     def to_dict(self) -> dict[str, object]:
-        """Return the record as a dictionary with meta placed last."""
-        _dic_record: dict[str, object] = asdict(self)
-        _dic_record["meta"] = _dic_record.pop("meta")
-        return _dic_record
+        """Return the sample as a dictionary with meta placed last."""
+        _dic_sample: dict[str, object] = asdict(self)
+        _dic_sample["meta"] = _dic_sample.pop("meta")
+        return _dic_sample
 
     def to_json_line(self) -> str:
-        """Return the record as one JSON Lines entry without a trailing newline."""
+        """Return the sample as one JSON Lines entry without a trailing newline."""
         return json.dumps(self.to_dict(), ensure_ascii=False)
 
     @classmethod
-    def from_dict(cls, dic_record: dict[str, object]) -> Self:
-        """Create a record from a dictionary whose keys match the record fields."""
-        return cls(**dic_record)
+    def from_dict(cls, dic_sample: dict[str, object]) -> Self:
+        """Create a sample from a dictionary whose keys match the sample fields."""
+        return cls(**dic_sample)
 
     @classmethod
     def from_json_line(cls, str_line: str) -> Self:
-        """Create a record from one JSON Lines entry."""
+        """Create a sample from one JSON Lines entry."""
         return cls.from_dict(json.loads(str_line))
 
     # endregion Public Methods

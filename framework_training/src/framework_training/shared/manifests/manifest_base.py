@@ -24,15 +24,18 @@ class ManifestBase:
     def to_dict(self) -> dict[str, object]:
         """Return the manifest as JSON compatible values in field order."""
         return {
-            _field.name: self._to_json_value(getattr(self, _field.name))
-            for _field in fields(self)
+            _field_manifest.name: self._to_json_value(
+                getattr(self, _field_manifest.name)
+            )
+            for _field_manifest in fields(self)
         }
 
     @classmethod
     def from_dict(cls, dic_manifest: dict[str, object]) -> Self:
         """Create a manifest from a dictionary produced by to_dict."""
         _dic_obj_field_types: dict[str, object] = {
-            _field.name: _field.type for _field in fields(cls)
+            _field_manifest.name: _field_manifest.type
+            for _field_manifest in fields(cls)
         }
         return cls(
             **{
@@ -50,8 +53,12 @@ class ManifestBase:
         overwritten; FileExistsError is raised instead.
         """
         Path(str_file_path).parent.mkdir(parents=True, exist_ok=True)
-        with Path(str_file_path).open("x", encoding="utf-8", newline="\n") as _file:
-            _file.write(json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n")
+        with Path(str_file_path).open(
+            "x", encoding="utf-8", newline="\n"
+        ) as _file_manifest:
+            _file_manifest.write(
+                json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n"
+            )
 
     @classmethod
     def read(cls, str_file_path: str) -> Self:

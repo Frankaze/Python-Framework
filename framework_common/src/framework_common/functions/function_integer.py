@@ -4,7 +4,7 @@ from framework_common.errors.error_container_base import ErrorContainerBase
 
 
 def validate(
-    property_field: property,
+    prop_field: property,
     obj_actual: object,
     *,
     int_minimum: int,
@@ -17,7 +17,7 @@ def validate(
         return
     if type(obj_actual) is not int:
         raise typ_container.TypeValidationError(
-            property_field,
+            prop_field,
             int,
             type(obj_actual),
             bol_is_none_allowed=bol_is_none_allowed,
@@ -25,5 +25,5 @@ def validate(
     _int_actual: int = obj_actual
     if not int_minimum <= _int_actual <= int_maximum:
         raise typ_container.ValueValidationRangeError(
-            property_field, _int_actual, int_minimum, int_maximum, True, True, True
+            prop_field, _int_actual, int_minimum, int_maximum, True, True, True
         )

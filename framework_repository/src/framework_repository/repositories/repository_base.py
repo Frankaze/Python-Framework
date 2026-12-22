@@ -57,8 +57,8 @@ class RepositoryBase[TEntity: EntityBase](LoggerMixin):
             raise ValueValidationRangeError(
                 obj_field=signature(RepositoryBase.get_many).parameters["int_limit"],
                 obj_actual=int_limit,
-                flt_minimum=0,
-                flt_maximum=None,
+                num_minimum=0,
+                num_maximum=None,
                 bol_is_minimum_inclusive=True,
                 bol_is_maximum_inclusive=True,
                 bol_is_finite_required=False,

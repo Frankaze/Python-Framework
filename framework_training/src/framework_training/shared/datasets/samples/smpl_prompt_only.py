@@ -1,4 +1,4 @@
-"""Prompt-only record used by online reinforcement learning and generation."""
+"""Prompt-only sample used by online reinforcement learning and generation."""
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -6,13 +6,13 @@ from typing import ClassVar
 from framework_common.enums.training.enum_training_data_type import (
     EnumTrainingDataType,
 )
-from framework_training.shared.dataset.record.dataset_record_base import (
-    DatasetRecordBase,
+from framework_training.shared.datasets.samples.sample_base import (
+    SampleBase,
 )
 
 
 @dataclass(frozen=True, kw_only=True)
-class PromptOnlyRecord(DatasetRecordBase):
+class SmplPromptOnly(SampleBase):
     """Hold only the question; a reward function scores the generated answers."""
 
     # region Constants

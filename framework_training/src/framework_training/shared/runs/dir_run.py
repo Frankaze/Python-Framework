@@ -11,7 +11,7 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationCharacterSetError,
     ValueValidationLengthError,
 )
-from framework_training.shared.config.machine_config import STR_BASE_MODEL_SEPARATOR
+from framework_training.shared.configs.cfg_machine import STR_BASE_MODEL_SEPARATOR
 
 STR_NAME_CHARACTER_SET: str = "abcdefghijklmnopqrstuvwxyz0123456789-"
 STR_BASE_MODEL_CHARACTER_SET: str = STR_NAME_CHARACTER_SET + "."
@@ -24,7 +24,7 @@ INT_RUN_ID_HASH_LENGTH: int = 8
 
 
 @dataclass(frozen=True, kw_only=True)
-class RunDirectory:
+class DirRun:
     """Name every file of one training run in one place.
 
     A run directory is <runs_directory>/<run_id>, where run_id is
@@ -99,8 +99,8 @@ class RunDirectory:
         str_base_model is the model identity, such as Qwen/Qwen3.5-2B;
         str_project names the consuming project and str_scope the dataset,
         both 1 to 40 lowercase letters, digits and hyphens. str_config_hash
-        comes from TrainingConfig.compute_hash and str_data_revision from
-        DatasetManifest. Raises FileExistsError when the run already exists,
+        comes from CfgTraining.compute_hash and str_data_revision from
+        MfstDataset. Raises FileExistsError when the run already exists,
         so an earlier run is never overwritten.
         """
         _str_base_model_name: str = str_base_model.rsplit(STR_BASE_MODEL_SEPARATOR, 1)[
@@ -171,7 +171,7 @@ class RunDirectory:
         """Allow 1 to 40 characters from str_character_set."""
         if not INT_NAME_MINIMUM_LENGTH <= len(str_name) <= INT_NAME_MAXIMUM_LENGTH:
             raise ValueValidationLengthError(
-                signature(RunDirectory.create).parameters[str_parameter_name],
+                signature(DirRun.create).parameters[str_parameter_name],
                 str_name,
                 INT_NAME_MINIMUM_LENGTH,
                 INT_NAME_MAXIMUM_LENGTH,
@@ -180,7 +180,7 @@ class RunDirectory:
             )
         if any(_str_char not in str_character_set for _str_char in str_name):
             raise ValueValidationCharacterSetError(
-                signature(RunDirectory.create).parameters[str_parameter_name],
+                signature(DirRun.create).parameters[str_parameter_name],
                 str_name,
                 str_character_set,
             )

@@ -7,12 +7,12 @@ STR_BASE_MODEL_SEPARATOR: str = "/"
 
 
 @dataclass(frozen=True, kw_only=True)
-class MachineConfig:
+class CfgMachine:
     """Describe where this machine keeps models, datasets and runs.
 
     Each machine keeps its own local.toml outside version control. These
     settings never change the trained adapter, so they stay outside
-    TrainingConfig and its hash. Base models are shared by every project and
+    CfgTraining and its hash. Base models are shared by every project and
     only read; datasets and runs belong to one project.
     """
 

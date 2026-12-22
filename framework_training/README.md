@@ -38,16 +38,16 @@ code that more than one step uses:
 
 ```text
 framework_training/
-├── synthesis/    synthesizer_base, synthesize_command
-├── training/     prepared_dataset, split_manifest, train_command
-├── evaluation/   evaluate_command
-├── export/       export_manifest, export_command
+├── synthesis/    synthesizer_base, cmd_synthesize
+├── training/     dataset_prepared, mfst_split, cmd_train
+├── evaluation/   cmd_evaluate
+├── export/       mfst_export, cmd_export
 └── shared/
-    ├── dataset/   record/, function_dataset, dataset_manifest
-    ├── manifest/  manifest_base, model_manifest
-    ├── config/    training and machine configuration
-    ├── model/     function_base_model
-    └── run/       run_directory
+    ├── datasets/  samples/, function_dataset, mfst_dataset
+    ├── manifests/ manifest_base, mfst_model
+    ├── configs/    training and machine configuration
+    ├── models/    function_base_model
+    └── runs/      dir_run
 ```
 
 - Code used by one step lives in that step's folder; code used by two or more
@@ -55,37 +55,37 @@ framework_training/
 - Steps import from `shared/` only, never from another step.
 - `shared/` never imports from a step.
 
-## Dataset records
+## Dataset samples
 
-`shared/dataset/record/` holds one frozen dataclass per TRL dataset type. Each record is one
-JSON Lines entry; field names match TRL so records need no renaming before
+`shared/datasets/samples/` holds one frozen dataclass per TRL dataset type. Each sample is one
+JSON Lines entry; field names match TRL so samples need no renaming before
 training. The dataset type is identified by
 `framework_common.enums.training.enum_training_data_type.EnumTrainingDataType`,
-which describes the record shape, not the training method (for example,
+which describes the sample shape, not the training method (for example,
 Preference data serves DPO, ORPO and reward model training).
 
 | Module | Class | Fields besides kind/group/meta | Typical method |
 | --- | --- | --- | --- |
-| `dataset_record_base.py` | `DatasetRecordBase` | Abstract base | — |
-| `language_modeling_record.py` | `LanguageModelingRecord` | `messages` | SFT |
-| `prompt_completion_record.py` | `PromptCompletionRecord` | `prompt`, `completion` | SFT with completion-only loss |
-| `prompt_only_record.py` | `PromptOnlyRecord` | `prompt` | GRPO and other online RL |
-| `preference_record.py` | `PreferenceRecord` | `prompt`, `chosen`, `rejected` | DPO, ORPO, reward model |
-| `unpaired_preference_record.py` | `UnpairedPreferenceRecord` | `prompt`, `completion`, `label` | KTO |
-| `stepwise_supervision_record.py` | `StepwiseSupervisionRecord` | `prompt`, `completions`, `labels` | Process reward model |
+| `sample_base.py` | `SampleBase` | Abstract base | — |
+| `smpl_language_modeling.py` | `SmplLanguageModeling` | `messages` | SFT |
+| `smpl_prompt_completion.py` | `SmplPromptCompletion` | `prompt`, `completion` | SFT with completion-only loss |
+| `smpl_prompt_only.py` | `SmplPromptOnly` | `prompt` | GRPO and other online RL |
+| `smpl_preference.py` | `SmplPreference` | `prompt`, `chosen`, `rejected` | DPO, ORPO, reward model |
+| `smpl_unpaired_preference.py` | `SmplUnpairedPreference` | `prompt`, `completion`, `label` | KTO |
+| `smpl_stepwise_supervision.py` | `SmplStepwiseSupervision` | `prompt`, `completions`, `labels` | Process reward model |
 
 Messages use the conversational form (`role`/`content` lists), except
-`StepwiseSupervisionRecord`, which TRL supports only as plain text.
-`DatasetRecordBase` adds bookkeeping fields: `kind` labels the sample category
+`SmplStepwiseSupervision`, which TRL supports only as plain text.
+`SampleBase` adds bookkeeping fields: `kind` labels the sample category
 for mixing ratios and per-kind metrics, `group` keeps related samples on the
 same side of the train/validation split, and `meta` stores tracing notes that
-are removed before data reaches the trainer. Each record class sets the class
-constant `DATA_TYPE`, so the dataset type is known before any record is parsed.
-Records convert with `to_dict`, `to_json_line`, `from_dict` and
+are removed before data reaches the trainer. Each sample class sets the class
+constant `DATA_TYPE`, so the dataset type is known before any sample is parsed.
+Samples convert with `to_dict`, `to_json_line`, `from_dict` and
 `from_json_line`; missing fields fail in the constructor. Content validation is
 not implemented yet.
 
-`LanguageModelingRecord.to_prompt_completion()` moves the final assistant
+`SmplLanguageModeling.to_prompt_completion()` moves the final assistant
 message into `completion` and keeps the earlier messages as `prompt`, so only
 the answer is trained on. It keeps `kind`, `group` and a copy of `meta`, and
 raises `ValueValidationFormatError` unless at least one prompt message is
@@ -93,10 +93,10 @@ followed by a final assistant message.
 
 ## Synthesis
 
-`synthesis/synthesizer_base.py` defines `SynthesizerBase[TRecord]`, the base for
+`synthesis/synthesizer_base.py` defines `SynthesizerBase[TSample]`, the base for
 project-specific synthesizers. A synthesizer reads one data source and may
 produce several kinds; consumers inject their own services and implement
-`synthesize()`, which returns every record in a stable order. The base holds the
+`synthesize()`, which returns every sample in a stable order. The base holds the
 system prompt and provides internal helpers:
 
 - `_build_prompt(str_user)`: system and user messages.
@@ -105,42 +105,42 @@ system prompt and provides internal helpers:
 - `_get_template_group(str_kind, int_template_index)`: a group such as
   `champion_to_tag.tpl_02`, so held-out validation tests unseen phrasings.
 
-Subclasses construct the record class they need, so one base serves every
+Subclasses construct the sample class they need, so one base serves every
 dataset type. The base does not read databases, write files, use random
 numbers, or split train/validation data.
 
 ## Dataset files
 
-`shared/dataset/function_dataset.py` is the only way datasets enter or leave disk, so
+`shared/datasets/function_dataset.py` is the only way datasets enter or leave disk, so
 the data revision is computed in one place:
 
-- `write_dataset(str_directory, lst_records, str_source, dic_extra=None)`:
-  writes `dataset.jsonl` (UTF-8, one record per line, LF) and `manifest.json`,
-  then returns the `DatasetManifest`. An existing `dataset.jsonl` is never
+- `write_dataset(str_directory, seq_smpl_source, str_source, dic_extra=None)`:
+  writes `dataset.jsonl` (UTF-8, one sample per line, LF) and `manifest.json`,
+  then returns the `MfstDataset`. An existing `dataset.jsonl` is never
   overwritten; `FileExistsError` is raised instead.
-- `import_dataset(str_source_file, str_directory, typ_record, dic_extra=None)`:
+- `import_dataset(str_source_file, str_directory, typ_sample, dic_extra=None)`:
   parses a hand-written JSON Lines file (for example an evaluation set) as
-  `typ_record`, skipping blank lines, and writes it through `write_dataset`
+  `typ_sample`, skipping blank lines, and writes it through `write_dataset`
   with source `import:<file name>`. The hand-written file stays editable; the
   dataset directory holds the normalized copy.
 - `read_dataset_manifest(str_directory)`: reads only `manifest.json`, so a
-  caller can learn the data type before choosing the record class.
-- `read_dataset(str_directory, typ_record)`: reads the manifest, recomputes the
-  revision from the exact file bytes and returns the manifest with the records.
-  A manifest whose data type differs from `typ_record.DATA_TYPE` raises
+  caller can learn the data type before choosing the sample class.
+- `read_dataset(str_directory, typ_sample)`: reads the manifest, recomputes the
+  revision from the exact file bytes and returns the manifest with the samples.
+  A manifest whose data type differs from `typ_sample.DATA_TYPE` raises
   `DatasetDataTypeMismatchError` before parsing; changed content raises
   `DatasetRevisionMismatchError`.
 
-A dataset holds exactly one data type and at least one record.
+A dataset holds exactly one data type and at least one sample.
 
 ## Prepared datasets
 
-`training/prepared_dataset.py` defines `PreparedDataset`, the records actually
-fed to one training run. `PreparedDataset.from_dataset(dataset_manifest,
-lst_records, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
+`training/dataset_prepared.py` defines `DatasetPrepared`, the samples actually
+fed to one training run. `DatasetPrepared.from_dataset(mfst_dataset,
+seq_smpl_source, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
 
-1. Converts `LanguageModeling` records with `to_prompt_completion()` and passes
-   `PromptCompletion` records through; other data types raise
+1. Converts `LanguageModeling` samples with `to_prompt_completion()` and passes
+   `PromptCompletion` samples through; other data types raise
    `ValueValidationNotAllowedError`.
 2. Splits by group separately for each kind: each kind holds out
    `round(group count x flt_validation_ratio)` groups for validation, at least
@@ -148,22 +148,22 @@ lst_records, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
    kind with fewer than two groups raises `DatasetKindGroupInsufficientError`.
 3. Mixes train only: `dic_mix_ratio` maps kinds to multipliers from 0 to 1
    (unlisted kinds use 1, unknown kinds are rejected); each kind keeps
-   `round(count x ratio)` records, at least one when the ratio is above 0.
+   `round(count x ratio)` samples, at least one when the ratio is above 0.
    At least one kind must stay above 0, so train is never empty. Validation
    keeps the source distribution.
-4. Builds a `SplitManifest` whose `split_revision` hashes the final train and
+4. Builds a `MfstSplit` whose `split_revision` hashes the final train and
    validation content.
 
 Splitting and mixing use separate random generators derived from `int_seed`,
-so changing mix ratios never changes which groups are held out. Records keep
+so changing mix ratios never changes which groups are held out. Samples keep
 their original order and their `meta`; the training modules remove `meta`
-before data reaches the trainer. `DIC_TYP_RECORD_BY_DATA_TYPE` maps each
-supported data type to the record class that reads it.
+before data reaches the trainer. `DIC_TYP_SAMPLE_BY_DATA_TYPE` maps each
+supported data type to the sample class that reads it.
 Arguments come from the caller (for example the train command after reading
-the training configuration); `PreparedDataset` does not read the
+the training configuration); `DatasetPrepared` does not read the
 configuration itself.
 
-`write(run_directory)` writes `train.jsonl` and `validation.jsonl` (UTF-8, LF,
+`write(dir_run)` writes `train.jsonl` and `validation.jsonl` (UTF-8, LF,
 `meta` included, exactly the content `split_revision` was computed from) and
 then `split.json` into the run's `train/` directory, so `split.json` exists
 only when both data files are complete. If any of the three files exists,
@@ -178,29 +178,29 @@ read it. Each manifest records the hash of its upstream, so any exported model c
 be traced back to its data:
 
 ```text
-DatasetManifest ◄── SplitManifest ◄── ModelManifest ◄── ExportManifest
+MfstDataset ◄── MfstSplit ◄── MfstModel ◄── MfstExport
  data_revision       split_revision    model_id
 ```
 
 | Module | Class | Describes | Written by |
 | --- | --- | --- | --- |
-| `shared/manifest/manifest_base.py` | `ManifestBase` | Shared `to_dict`, `from_dict`, `write(str_file_path)`, `read(str_file_path)` | — |
-| `shared/dataset/dataset_manifest.py` | `DatasetManifest` | One dataset JSON Lines file | `write_dataset` |
-| `training/split_manifest.py` | `SplitManifest` | The train/validation split of one training run | `PreparedDataset.from_dataset` |
-| `shared/manifest/model_manifest.py` | `ModelManifest` | A trained LoRA adapter, its base model revision, data, split, settings and environment | Pending (training) |
-| `export/export_manifest.py` | `ExportManifest` | A merged GGUF file, its adapter, llama.cpp commit and quantization | Pending (export) |
+| `shared/manifests/manifest_base.py` | `ManifestBase` | Shared `to_dict`, `from_dict`, `write(str_file_path)`, `read(str_file_path)` | — |
+| `shared/datasets/mfst_dataset.py` | `MfstDataset` | One dataset JSON Lines file | `write_dataset` |
+| `training/mfst_split.py` | `MfstSplit` | The train/validation split of one training run | `DatasetPrepared.from_dataset` |
+| `shared/manifests/mfst_model.py` | `MfstModel` | A trained LoRA adapter, its base model revision, data, split, settings and environment | Pending (training) |
+| `export/mfst_export.py` | `MfstExport` | A merged GGUF file, its adapter, llama.cpp commit and quantization | Pending (export) |
 
 Every manifest has `format_version` first and `create_at` (UTC `datetime`)
 last. `ManifestBase` stores `datetime` fields as ISO 8601 text and Enum fields
 as their values; unknown keys fail in the constructor. `write` never
 overwrites an existing file; it raises `FileExistsError`.
 
-`DatasetManifest` fields: `data_revision` (SHA-256 of the JSON Lines content,
-so the same records in the same order give the same revision), `source`
+`MfstDataset` fields: `data_revision` (SHA-256 of the JSON Lines content,
+so the same samples in the same order give the same revision), `source`
 (`synthesize:<synthesizer names>` or `import:<file name>`), `data_type`,
 `record_count`, `kind_counts`, `group_counts`, and `extra` for product values
 such as a prompt template version, which the Framework stores without
-interpreting. `DatasetManifest.compute_revision()` is the only place the
+interpreting. `MfstDataset.compute_revision()` is the only place the
 revision is computed, and `verify(str_content)` raises
 `DatasetRevisionMismatchError` when content changed. Format version 2 replaces
 version 1 (`created_at`, `data_type_counts`, no `source` or `extra`), which can
@@ -210,17 +210,17 @@ Errors live in `framework_common.errors.standalones.training`.
 
 ## Configuration
 
-`shared/config/` is pure Python and reads two TOML files with the standard library
+`shared/configs/` is pure Python and reads two TOML files with the standard library
 `tomllib`. Every field is required and unknown keys are rejected, so a file
 always shows the complete experiment.
 
 | Module | Class or function | Describes |
 | --- | --- | --- |
-| `training_config.py` | `TrainingConfig` | One experiment: `model`, `data`, `trainer`; `compute_hash()` gives `ModelManifest.config_hash` |
-| `model_config.py` | `ModelConfig` | Base model identity and revision, quantization, compute dtype, LoRA settings |
-| `data_config.py` | `DataConfig` | `split_seed`, `validation_ratio`, `mix_ratio` (passed to `PreparedDataset.from_dataset`), `max_length` and `chat_template_options` |
-| `trainer_config.py` | `TrainerConfig` | Training seed, learning rate and schedule, epochs, batch size, gradient accumulation, warmup, gradient checkpointing, evaluation and save schedule |
-| `machine_config.py` | `MachineConfig` | This machine's `models_directory`, `datasets_directory`, `runs_directory`; `get_base_model_directory(str_base_model)` |
+| `cfg_training.py` | `CfgTraining` | One experiment: `model`, `data`, `trainer`; `compute_hash()` gives `MfstModel.config_hash` |
+| `cfg_model.py` | `CfgModel` | Base model identity and revision, quantization, compute dtype, LoRA settings |
+| `cfg_data.py` | `CfgData` | `split_seed`, `validation_ratio`, `mix_ratio` (passed to `DatasetPrepared.from_dataset`), `max_length` and `chat_template_options` |
+| `cfg_trainer.py` | `CfgTrainer` | Training seed, learning rate and schedule, epochs, batch size, gradient accumulation, warmup, gradient checkpointing, evaluation and save schedule |
+| `cfg_machine.py` | `CfgMachine` | This machine's `models_directory`, `datasets_directory`, `runs_directory`; `get_base_model_directory(str_base_model)` |
 | `function_config.py` | `read_training_config(str_file_path)`, `read_machine_config(str_file_path)` | Read, convert and validate the TOML files |
 
 `training.toml` holds the experiment and belongs in version control:
@@ -275,15 +275,15 @@ datasets_directory = '<data root>\ILeague\datasets'
 runs_directory = '<data root>\ILeague\runs'
 ```
 
-`MachineConfig.get_base_model_directory()` joins `models_directory` with the
+`CfgMachine.get_base_model_directory()` joins `models_directory` with the
 last segment of `base_model`, keeping its case (`Qwen3.5-2B`), while the run
-ID uses it in lowercase. `TrainingConfig.compute_hash()` is the SHA-256 of canonical JSON
+ID uses it in lowercase. `CfgTraining.compute_hash()` is the SHA-256 of canonical JSON
 (sorted keys, Enum values, a hash format version) without machine paths and
 without fields marked as observation only (`logging_steps`,
 `save_total_limit`), so the same experiment gives the same hash on every
 machine. Changing batch size or gradient accumulation changes the hash.
 Validation raises the `framework_common.errors.standalones.validation` errors.
-`shared/model/function_base_model.py` holds `verify_base_model_revision(str_directory,
+`shared/models/function_base_model.py` holds `verify_base_model_revision(str_directory,
 str_expected_revision)`. `hf download --revision <commit> --local-dir <directory>`
 writes one `.metadata` file per downloaded file under
 `.cache/huggingface/download/`, and its first line is the source commit. The
@@ -312,7 +312,7 @@ architecture marks the names it shares and adds only the missing ones.
 
 ## Run directories
 
-`shared/run/run_directory.py` holds `RunDirectory`, which names every file of one
+`shared/runs/dir_run.py` holds `DirRun`, which names every file of one
 training run. A run lives at `<runs_directory>/<run_id>`:
 
 ```text
@@ -323,17 +323,17 @@ training run. A run lives at `<runs_directory>/<run_id>`:
 | Part | Source |
 | --- | --- |
 | Time | Local time, `YYYYMMDD-HHmm` |
-| Base model | Last segment of `ModelConfig.base_model`, lowercase |
+| Base model | Last segment of `CfgModel.base_model`, lowercase |
 | Project | Supplied by the consumer, such as `ileague` |
 | Scope | The dataset name, named by purpose such as `bp-recommend`; its contents are tracked by `kind_counts` and `data_revision` |
-| Input hash | First 8 characters of `RunDirectory.compute_input_hash(config_hash, data_revision)`, so it changes when either the settings or the data change |
+| Input hash | First 8 characters of `DirRun.compute_input_hash(config_hash, data_revision)`, so it changes when either the settings or the data change |
 
 Project and scope take 1 to 40 lowercase letters, digits and hyphens; the
 base model part also allows dots. The run ID is also the `model_id` of the
 adapter the run trains.
 
-`RunDirectory.create(...)` creates the run directory and raises
-`FileExistsError` when it already exists; `RunDirectory.open(...)` opens an
+`DirRun.create(...)` creates the run directory and raises
+`FileExistsError` when it already exists; `DirRun.open(...)` opens an
 existing run. Each step writes into its own subdirectory, and file names are
 added when the code that writes them is implemented:
 
@@ -341,7 +341,7 @@ added when the code that writes them is implemented:
 <run_id>/
 └── train/
     ├── config.toml        copy of the training TOML file
-    ├── split.json         SplitManifest
+    ├── split.json         MfstSplit
     ├── train.jsonl
     └── validation.jsonl
 ```
@@ -362,10 +362,10 @@ parts, and calls the Framework command; the Framework declares no
 
 | Module | Function | Arguments | Status |
 | --- | --- | --- | --- |
-| `synthesis/synthesize_command.py` | `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset with the synthesizer names as source and `dic_extra` in the manifest, prints a summary |
-| `training/train_command.py` | `run_train_command(str_project)` | `--config`, `--machine`, `--dataset` | Run preparation implemented; training pending, so it returns 1 after preparing |
-| `evaluation/evaluate_command.py` | `run_evaluate_command()` | `--run` | Placeholder |
-| `export/export_command.py` | `run_export_command()` | `--run` | Placeholder |
+| `synthesis/cmd_synthesize.py` | `run_synthesize_command(fnc_create_synthesizers, dic_extra=None)` | `--out` | Implemented: runs the supplied synthesizers, writes the dataset with the synthesizer names as source and `dic_extra` in the manifest, prints a summary |
+| `training/cmd_train.py` | `run_train_command(str_project)` | `--config`, `--machine`, `--dataset` | Run preparation implemented; training pending, so it returns 1 after preparing |
+| `evaluation/cmd_evaluate.py` | `run_evaluate_command()` | `--run` | Placeholder |
+| `export/cmd_export.py` | `run_export_command()` | `--run` | Placeholder |
 
 `fnc_create_synthesizers` is a callback supplied by the consumer; it builds the
 synthesizers and their services, so the Framework never knows about project
@@ -382,9 +382,9 @@ the run scope. The command:
    records `base_model_revision`, that its chat template uses every
    `chat_template_options` name, and that its architecture contains every
    `lora_target_modules` name.
-3. Reads the dataset manifest, picks the record class for its data type,
+3. Reads the dataset manifest, picks the sample class for its data type,
    reads and verifies the dataset, then splits it with `[data]` settings.
-4. Creates the run directory with `TrainingConfig.compute_hash()` and the
+4. Creates the run directory with `CfgTraining.compute_hash()` and the
    dataset's `data_revision`.
 5. Copies `training.toml` byte for byte to `train/config.toml` and writes the
    prepared dataset.

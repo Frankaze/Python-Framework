@@ -23,8 +23,8 @@ class EnumAccessLevel(Enum):
 
     def is_at_least(self, enm_access_level: "EnumAccessLevel") -> bool:
         """Return whether this access level meets or exceeds enm_access_level."""
-        _lst_access_levels: list[EnumAccessLevel] = list(EnumAccessLevel)
-        return _lst_access_levels.index(self) >= _lst_access_levels.index(
+        _lst_enm_access_levels: list[EnumAccessLevel] = list(EnumAccessLevel)
+        return _lst_enm_access_levels.index(self) >= _lst_enm_access_levels.index(
             enm_access_level
         )
 

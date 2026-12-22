@@ -35,7 +35,7 @@ class RecorderJobExecutionProtocol(Protocol):
         """Commit the outcome and finish time of a started record."""
         ...
 
-    def interrupt_stale(self, dt_interrupted_at: datetime) -> int:
+    def interrupt_stale(self, dt_interrupt_at: datetime) -> int:
         """Mark leftover Running records as Interrupted and return their count.
 
         The time is when the leftovers were found, not when they stopped, so

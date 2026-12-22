@@ -143,12 +143,13 @@ class JobScheduler(LoggerMixin):
                 misfire_grace_time=self._int_misfire_grace_seconds,
             )
 
-        _int_interrupted: int = self._recorder_job_execution.interrupt_stale(
+        _int_interrupt_count: int = self._recorder_job_execution.interrupt_stale(
             datetime.now(UTC)
         )
-        if _int_interrupted > 0:
+        if _int_interrupt_count > 0:
             self._logger.warning(
-                "Marked stale job executions as interrupted rows=%d", _int_interrupted
+                "Marked stale job executions as interrupted rows=%d",
+                _int_interrupt_count,
             )
         _scheduler.start()
         self._scheduler = _scheduler
@@ -232,13 +233,13 @@ class JobScheduler(LoggerMixin):
                 "numeric weekdays are not supported."
             )
         try:
-            _time_zone: ZoneInfo = ZoneInfo(str_time_zone)
+            _zinfo_schedule: ZoneInfo = ZoneInfo(str_time_zone)
         except (KeyError, ValueError, OSError) as _exc_zone:
             raise ValueError(
                 f"Time zone '{str_time_zone}' is not a valid IANA key."
             ) from _exc_zone
         try:
-            return CronTrigger.from_crontab(str_cron, timezone=_time_zone)
+            return CronTrigger.from_crontab(str_cron, timezone=_zinfo_schedule)
         except ValueError as _exc_value:
             raise ValueError(
                 f"Cron '{str_cron}' is invalid: {_exc_value}"
