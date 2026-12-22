@@ -10,7 +10,7 @@ from framework_source.intelligence.models.sm_model_inference import (
 from framework_source.source_base import SourceBase
 
 
-class ModelProviderBase(SourceBase, ABC):
+class SourceModelProviderBase(SourceBase, ABC):
     """Turn a protocol-neutral request into one provider call.
 
     Providers do not choose models, build prompts or write logs. A failed call

@@ -1,6 +1,6 @@
 """Shared integer helpers and validation."""
 
-from framework_common.errors.container_error_base import ContainerErrorBase
+from framework_common.errors.error_container_base import ErrorContainerBase
 
 
 def validate(
@@ -10,7 +10,7 @@ def validate(
     int_minimum: int,
     int_maximum: int,
     bol_is_none_allowed: bool,
-    typ_container: type[ContainerErrorBase],
+    typ_container: type[ErrorContainerBase],
 ) -> None:
     """Check an exact int type, excluding bool, then validate inclusive bounds."""
     if obj_actual is None and bol_is_none_allowed:

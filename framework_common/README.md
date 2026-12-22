@@ -109,7 +109,7 @@ has no third-party runtime dependencies.
   after TRL dataset types. It identifies a record's shape, not the training
   method.
 - `errors/error_base.py`: base exception for application-specific errors.
-- `errors/container_error_base.py`: extension point for public error containers.
+- `errors/error_container_base.py`: extension point for public error containers.
 - `errors/containers/persistence_error.py`: `PersistenceError` groups nested
   `AlreadyActiveError`, `ClosedError`, `TransactionMarkedForRollbackError` and
   `TransactionRollbackRequestedError`. They directly inherit `ErrorBase`.
@@ -167,15 +167,15 @@ Business-specific enums remain in the consuming application.
 Organize error containers under `errors/containers/` and standalone errors by
 capability under `errors/standalones/<capability>/`, matching application packages.
 Import errors directly from their defining modules. `ErrorBase` and
-`ContainerErrorBase` remain in `errors/error_base.py` and
-`errors/container_error_base.py`; package initializers do not re-export classes.
+`ErrorContainerBase` remain in `errors/error_base.py` and
+`errors/error_container_base.py`; package initializers do not re-export classes.
 
 
 `CrawlAlreadyRunningError(str_target)` carries a read-only `target`. Its class identifies
 the failure; there is no separate code or user-facing message. Applications can
 subclass it inside public error containers and fix the target in `__init__`.
 
-`ContainerErrorBase` is the shared extension point for public error containers.
+`ErrorContainerBase` is the shared extension point for public error containers.
 It exposes nested `TypeValidationError` and `ValueValidationError` entries that
 inherit the implementations in `errors/standalones/validation/`. Derived application
 containers reuse those entries without redeclaring them. The container itself
@@ -206,7 +206,7 @@ raise TypeValidationError(
 can use `error.field.fget.__name__` for a property getter or `error.field.name`
 for a Parameter. Query/Update model type checks use Parameters identifying
 `dm_query` and `dm_update`, with `DmAssignedBase` as the expected type.
-Application containers inherit `ContainerErrorBase.TypeValidationError` for
+Application containers inherit `ErrorContainerBase.TypeValidationError` for
 every field. The constructor is inherited without overriding any defaults.
 
 `ValueValidationError` provides read-only `field`, `expected_value` and
@@ -254,7 +254,7 @@ is needed. Crawl-scope requirements retain their dedicated error.
 `errors/standalones/crawl/crawl_sub_unit_of_work_not_allowed_error.py` defines
 `CrawlSubUnitOfWorkNotAllowedError` for crawls that must own their commits and
 cannot run within a child UoW. Applications expose it only in their crawl
-containers, not in `ContainerErrorBase`.
+containers, not in `ErrorContainerBase`.
 Repository limits use the
 same `ValueValidationRangeError` with an `inspect.Parameter` as its field. Framework's explicit
 ValueError, TypeError, NotImplementedError and RuntimeError raises have been

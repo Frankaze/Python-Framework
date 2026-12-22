@@ -3,12 +3,12 @@
 from sqlalchemy.orm.interfaces import ORMOption
 
 from framework_repository.models.entity_base import EntityBase
-from framework_repository.repositories.standard_repository_base import (
-    StandardRepositoryBase,
+from framework_repository.repositories.repository_standard_base import (
+    RepositoryStandardBase,
 )
 
 
-class TransactionRepositoryBase[TEntity: EntityBase](StandardRepositoryBase[TEntity]):
+class RepositoryTransactionBase[TEntity: EntityBase](RepositoryStandardBase[TEntity]):
     """Add integer primary-key access to the shared repository operations."""
 
     # region Public Methods

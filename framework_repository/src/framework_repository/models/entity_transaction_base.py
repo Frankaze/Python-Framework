@@ -3,10 +3,10 @@
 from sqlalchemy import Boolean, Identity, Integer, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from framework_repository.models.standard_entity_base import StandardEntityBase
+from framework_repository.models.entity_standard_base import EntityStandardBase
 
 
-class TransactionEntityBase(StandardEntityBase):
+class EntityTransactionBase(EntityStandardBase):
     """Use a generated integer ID and retain the soft-delete flag."""
 
     # region Properties

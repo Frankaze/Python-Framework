@@ -11,6 +11,7 @@ dependencies = [
 [dependency-groups]
 test = [
     "framework-common",
+    "framework-job",
     "framework-source",
     "framework-utility",
 ]
@@ -21,6 +22,7 @@ build-backend = "uv_build"
 
 [tool.uv.sources]
 framework-common = { path = "../framework_common", editable = true }
+framework-job = { path = "../framework_job", editable = true }
 framework-source = { path = "../framework_source", editable = true }
 framework-utility = { path = "../framework_utility", editable = true }
 

@@ -10,19 +10,19 @@ dependency and inherit this version through their Repository dependency chain.
 After changing the pin, refresh each affected package's lockfile and environment.
 
 - `models/entity_base.py`: shared entity mixin; each application owns its ORM registry.
-- `models/standard_entity_base.py`: the four audit columns and the ORM flush handler.
-  `DefinitionEntityBase` uses application-chosen keys. `TransactionEntityBase`
-  adds an integer identity and a soft-delete flag. `IdentityEntityBase` adds
+- `models/entity_standard_base.py`: the four audit columns and the ORM flush handler.
+  `EntityDefinitionBase` uses application-chosen keys. `EntityTransactionBase`
+  adds an integer identity and a soft-delete flag. `EntityIdentityBase` adds
   the soft-delete flag and leaves the UUID column name to the application.
 - `audit_context.py`: request-scoped and session-scoped actor UUIDs.
 - `repositories/repository_base.py`: generic entity access and dynamic queries using an
   externally owned Session; it does not commit, roll back, or close the Session.
-- `repositories/standard_repository_base.py`: common parent of the three typed repositories.
-- `repositories/definition_repository_base.py`: `DefinitionRepositoryBase`, extending common
+- `repositories/repository_standard_base.py`: common parent of the three typed repositories.
+- `repositories/repository_definition_base.py`: `RepositoryDefinitionBase`, extending common
   operations for configuration/master data with application-owned business keys.
-- `repositories/transaction_repository_base.py`: `TransactionRepositoryBase`, adding
+- `repositories/repository_transaction_base.py`: `RepositoryTransactionBase`, adding
   `get_by_id(int_id, *, lst_ormo_options=None)` for integer transaction keys.
-- `repositories/identity_repository_base.py`: `IdentityRepositoryBase`, adding
+- `repositories/repository_identity_base.py`: `RepositoryIdentityBase`, adding
   `get_by_uuid(uuid_key, *, lst_ormo_options=None)` for identity data keyed by a
   random UUID, such as users. The key column is named per table (`user_uuid`).
 - `database_session_manager.py`: `DatabaseSessionManager`, the process-wide owner of
@@ -47,18 +47,18 @@ framework_repository/
 ├── unit_of_work.py
 ├── models/
 │   ├── __init__.py
-│   ├── definition_entity_base.py
 │   ├── entity_base.py
-│   ├── identity_entity_base.py
-│   ├── standard_entity_base.py
-│   └── transaction_entity_base.py
+│   ├── entity_definition_base.py
+│   ├── entity_identity_base.py
+│   ├── entity_standard_base.py
+│   └── entity_transaction_base.py
 └── repositories/
     ├── __init__.py
     ├── repository_base.py
-    ├── definition_repository_base.py
-    ├── identity_repository_base.py
-    ├── standard_repository_base.py
-    └── transaction_repository_base.py
+    ├── repository_definition_base.py
+    ├── repository_identity_base.py
+    ├── repository_standard_base.py
+    └── repository_transaction_base.py
 ```
 
 ```python
@@ -66,14 +66,14 @@ from framework_repository.database_session_manager import DatabaseSessionManager
 from framework_repository.unit_of_work import UnitOfWork
 from framework_repository.models.entity_base import EntityBase
 from framework_repository.repositories.repository_base import RepositoryBase
-from framework_repository.repositories.definition_repository_base import (
-    DefinitionRepositoryBase,
+from framework_repository.repositories.repository_definition_base import (
+    RepositoryDefinitionBase,
 )
-from framework_repository.repositories.identity_repository_base import (
-    IdentityRepositoryBase,
+from framework_repository.repositories.repository_identity_base import (
+    RepositoryIdentityBase,
 )
-from framework_repository.repositories.transaction_repository_base import (
-    TransactionRepositoryBase,
+from framework_repository.repositories.repository_transaction_base import (
+    RepositoryTransactionBase,
 )
 ```
 
@@ -123,10 +123,10 @@ assigned update timestamp. SQL scripts specify their own audit fields.
 
 ```text
 RepositoryBase[TEntity]
-└── StandardRepositoryBase[TEntity]
-    ├── DefinitionRepositoryBase[TEntity]
-    ├── IdentityRepositoryBase[TEntity]
-    └── TransactionRepositoryBase[TEntity]
+└── RepositoryStandardBase[TEntity]
+    ├── RepositoryDefinitionBase[TEntity]
+    ├── RepositoryIdentityBase[TEntity]
+    └── RepositoryTransactionBase[TEntity]
 ```
 
 The common base provides `get_many`, `get_first`, `add`, and `delete`. The
@@ -138,7 +138,7 @@ Definition repositories implement business-key methods such as `get_by_name`
 or `get_by_version` using the common query operations. Each application may
 subclass the appropriate Framework base for its own shared behavior. Existing
 consumers of `RepositoryBase.get_by_id` must switch to
-`TransactionRepositoryBase`; there is no compatibility alias on the common base.
+`RepositoryTransactionBase`; there is no compatibility alias on the common base.
 `RepositoryBase` is also available directly for custom repositories.
 
 The three bases follow the data categories: definition data uses business keys,

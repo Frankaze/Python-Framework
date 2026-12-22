@@ -47,13 +47,14 @@ uv run --locked --group test pytest src/framework_test/stress
 | 模組 | 內容 |
 | --- | --- |
 | `support/fakes/repository/fake_unit_of_work.py` | `FakeUow` 計算 commit 與 rollback 次數；`FakeSession` 從 101 開始配發 ID 並記錄加入的實體；`EntityWithId` 是「有可寫入整數 `id` 的實體」的 `Protocol` |
-| `support/fakes/source/fake_url_opener.py` | `FakeOpener` 取代 urllib opener，回傳內容或拋出錯誤，並記錄每次的請求與逾時秒數；`FakeResponse` 是它回傳的位元組內容 |
+| `support/fakes/source/fake_url_opener.py` | `FakeOpener` 取代 urllib opener，回傳內容或拋出錯誤，並記錄每次的請求與逾時秒數；`FakeResponse` 是它回傳的位元組內容，帶有狀態碼與內容類型 |
+| `support/fakes/job/` | `FakeProviderJobDefinition`、`FakeProviderApiAuth`、`FakeRecorderJobExecution` 與 `FakeJobService` 在記憶體中保存工作定義、認證、紀錄與結果。它們會匯入 `framework_job`，使用端需安裝該套件 |
 
-通用 fake 以 `Protocol` 描述需要的能力，不匯入 `framework_repository` 等套件，讓 `framework_test` 的執行期依賴維持只有 `pytest`。
+其他通用 fake 以 `Protocol` 描述需要的能力，不匯入 `framework_repository` 等套件，讓 `framework_test` 的執行期依賴維持只有 `pytest`。
 
 ## 目前範圍
 
-`src/framework_test/unit/common/test_function_datetime.py` 以 9 個案例測試 `framework_common.functions.function_datetime` 的 `to_utc_aware` 與 `to_utc_naive`：
+`src/framework_test/unit/common/functions/test_function_datetime.py` 以 9 個案例測試 `framework_common.functions.function_datetime` 的 `to_utc_aware` 與 `to_utc_naive`：
 
 | 函式 | 案例 |
 | --- | --- |
@@ -64,13 +65,21 @@ uv run --locked --group test pytest src/framework_test/stress
 
 | 檔案 | 案例 |
 | --- | --- |
-| `test_sign_in_policy.py` | 使用者名稱經 NFKC、去除前後空白並轉小寫；密碼經 NFKC 並保留空白；新密碼在 NFKC 前後都須為 8 到 128 字元；只有 Locked 算鎖定、只有 Active 可登入；失敗會累計，Active 達上限上鎖，已鎖定不再累計，PendingVerification 與 Closed 不會上鎖；失敗登入鎖在 `lock_until_at` 當下解除並重設所有欄位，未到期、無期限與管理員設定的鎖維持；登入成功歸零；session 依設定小時數到期並捨去微秒 |
-| `test_token_generator.py` | 預設 token 為 43 個 URL-safe 字元；前綴在最前面；位元組數決定長度；每次都不同；`hash` 符合 SHA-256 測試向量、結果固定、以 UTF-8 計算 |
-| `test_password_hasher.py` | hash 為加鹽的 Argon2id 且不含密碼；`verify` 接受正確密碼、拒絕其他密碼，非 hash 值拋出 `UnknownHashError`；`verify_and_update` 只在參數過時重新 hash；預設使用 pwdlib 建議的 Argon2id。除預設案例外都注入低成本 Argon2 參數 |
+| `auth/test_sign_in_policy.py` | 使用者名稱經 NFKC、去除前後空白並轉小寫；密碼經 NFKC 並保留空白；新密碼在 NFKC 前後都須為 8 到 128 字元；只有 Locked 算鎖定、只有 Active 可登入；失敗會累計，Active 達上限上鎖，已鎖定不再累計，PendingVerification 與 Closed 不會上鎖；失敗登入鎖在 `lock_until_at` 當下解除並重設所有欄位，未到期、無期限與管理員設定的鎖維持；登入成功歸零；session 依設定小時數到期並捨去微秒 |
+| `token/test_token_generator.py` | 預設 token 為 43 個 URL-safe 字元；前綴在最前面；位元組數決定長度；每次都不同；`hash` 符合 SHA-256 測試向量、結果固定、以 UTF-8 計算 |
+| `password/test_password_hasher.py` | hash 為加鹽的 Argon2id 且不含密碼；`verify` 接受正確密碼、拒絕其他密碼，非 hash 值拋出 `UnknownHashError`；`verify_and_update` 只在參數過時重新 hash；預設使用 pwdlib 建議的 Argon2id。除預設案例外都注入低成本 Argon2 參數 |
+
+`src/framework_test/unit/job/` 以離線方式測試 `framework_job`（參數化展開後共 104 個案例），為此在 `test` 依賴群組加入 `framework-job`。
+
+| 檔案 | 案例 |
+| --- | --- |
+| `test_job_scheduler.py` | 註冊；排程選項；無效工作在產生任何副作用前被拒絕；排程執行的原定時間；重新啟動；手動執行、例外、遮罩、摘要長度、紀錄器失敗與 API 認證；接受英文星期，拒絕數字星期、無效 Cron 與時區 |
+| `jobs/test_job_api_base.py` | 2xx、3xx、4xx、5xx 與其本文；逾時、斷線與短於 `Content-Length` 的本文註明結果未確認；hook、字元集、大小上限、URL 驗證與拒絕轉址 |
+| `jobs/test_job_service_base.py` | JSON 序列化、`None`、無法序列化的結果、由子類別決定狀態、例外往外傳遞 |
 
 `src/framework_test/unit/source/` 以離線方式測試 `framework_source.intelligence` 的模型推論 Provider（參數化展開後共 108 個案例），urllib opener 以 `FakeOpener` 取代；為此在 `test` 依賴群組加入 `framework-source`。
 
 | 檔案 | 案例 |
 | --- | --- |
-| `test_src_ollama.py` | 預設只接受 loopback（IPv4、IPv6、`localhost`），拒絕私有、公開、非 http、含 query 與仿冒主機；`bol_loopback_only=False` 時接受私有、具名與公開 http(s) 主機，scheme、主機、query、fragment 檢查仍有效，且請求送往設定的主機；逾時與 context 大小驗證；chat 請求內容、`format`、`think` 與 `num_ctx`；成功時保留原始文字、無效回應格式、傳輸錯誤、帶內容的 HTTP 狀態與過大回應 |
-| `test_src_openai_compatible.py` | 預設 loopback、允許主機清單、https 要求與明確允許 insecure http；拒絕帳密、query 與 fragment；strict `json_schema`、`chat_template_kwargs`，序列化內容不含 API key；只在設定 key 時送 Bearer 標頭且錯誤中不含 key；token 數、缺少 usage、無效回應格式、傳輸錯誤與拒絕轉址 |
+| `intelligence/providers/ollama/test_src_ollama.py` | 預設只接受 loopback（IPv4、IPv6、`localhost`），拒絕私有、公開、非 http、含 query 與仿冒主機；`bol_loopback_only=False` 時接受私有、具名與公開 http(s) 主機，scheme、主機、query、fragment 檢查仍有效，且請求送往設定的主機；逾時與 context 大小驗證；chat 請求內容、`format`、`think` 與 `num_ctx`；成功時保留原始文字、無效回應格式、傳輸錯誤、帶內容的 HTTP 狀態與過大回應 |
+| `intelligence/providers/openai_compatible/test_src_openai_compatible.py` | 預設 loopback、允許主機清單、https 要求與明確允許 insecure http；拒絕帳密、query 與 fragment；strict `json_schema`、`chat_template_kwargs`，序列化內容不含 API key；只在設定 key 時送 Bearer 標頭且錯誤中不含 key；token 數、缺少 usage、無效回應格式、傳輸錯誤與拒絕轉址 |

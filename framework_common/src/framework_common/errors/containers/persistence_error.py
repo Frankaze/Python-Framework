@@ -2,11 +2,11 @@
 
 from types import FunctionType
 
-from framework_common.errors.container_error_base import ContainerErrorBase
 from framework_common.errors.error_base import ErrorBase
+from framework_common.errors.error_container_base import ErrorContainerBase
 
 
-class PersistenceError(ContainerErrorBase):
+class PersistenceError(ErrorContainerBase):
     """Group concrete persistence errors without becoming an exception itself."""
 
     # region Nested Classes

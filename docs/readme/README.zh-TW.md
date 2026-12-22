@@ -13,7 +13,7 @@
 | [framework_service](framework_service/README.zh-TW.md) | Service 生命週期、DmAssignedBase、DmUpdateBase、查詢驗證與支援運算的部分更新 |
 | [framework_source](framework_source/README.zh-TW.md) | 來源逾時與請求間隔共用設定；Ollama 與 OpenAI 相容模型推論 Provider |
 | [framework_fastapi](framework_fastapi/README.zh-TW.md) | ControllerBase、由應用程式組態的 ModelBase、存取層級與端點退役依賴，使用 Common 與 Repository |
-| [framework_job](framework_job/README.zh-TW.md) | 含 APScheduler 3.x 的套件骨架，工作抽象與排程生命週期待設計 |
+| [framework_job](framework_job/README.zh-TW.md) | 以 APScheduler 3.x 實作的 JobScheduler（Cron 與手動執行）、API 與 Service 工作基底，以及工作定義、認證與執行紀錄的 Protocol，使用 Common 與 Utility |
 | [framework_training](framework_training/README.zh-TW.md) | LoRA 微調套件，提供六種 TRL 資料集紀錄，只依賴 Common。訓練、評估與匯出待實作 |
 | [framework_utility](framework_utility/README.zh-TW.md) | 可安裝的執行期工具，以可編輯路徑依賴 Common |
 | [framework_tool](framework_tool/README.zh-TW.md) | 開發工具專案，集中管理 Ruff 版本、規則與檢查腳本 |

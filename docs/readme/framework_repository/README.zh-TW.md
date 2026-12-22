@@ -4,9 +4,9 @@
 
 供 Python 3.13 以上使用的 SQLAlchemy Repository 與交易基礎。此套件在 `pyproject.toml` 鎖定 `sqlalchemy==2.1.8`。直接匯入 SQLAlchemy 的消費端宣告不指定版本的直接依賴，透過 Repository 依賴鏈取得版本。改版後同步各受影響套件的鎖定檔及環境。
 
-- `EntityBase` 是共用實體 mixin，ORM registry 由應用程式管理。`StandardEntityBase` 提供四個稽核欄位與 ORM flush handler。定義資料採自訂鍵，交易資料使用整數識別欄位與軟刪除旗標，身分資料使用軟刪除旗標並由應用程式命名 UUID 欄位。
+- `EntityBase` 是共用實體 mixin，ORM registry 由應用程式管理。`EntityStandardBase` 提供四個稽核欄位與 ORM flush handler。定義資料採自訂鍵，交易資料使用整數識別欄位與軟刪除旗標，身分資料使用軟刪除旗標並由應用程式命名 UUID 欄位。
 - `audit_context.py` 保存請求和 Session 範圍的操作者 UUID。
-- `RepositoryBase` 以外部 Session 提供一般存取與動態查詢。三種具型別的 Repository 共用 `StandardRepositoryBase`。
+- `RepositoryBase` 以外部 Session 提供一般存取與動態查詢。三種具型別的 Repository 共用 `RepositoryStandardBase`。
 - `DatabaseSessionManager` 以鎖延後建立應用程式提供的 Engine 與 Session factory。所有 API model 共用這個 manager，關閉時呼叫一次 `close()`。
 - `repository_cache.py` 提供選用的 `@cached` 與 Redis cache-aside 操作，`cache_transaction.py` 收集 ORM 寫入影響的快取範圍。
 - `UnitOfWork` 延後建立 Session，根 UoW 擁有交易。子 UoW 共用根 Session 與 rollback-only 狀態。根 context 離開時回滾尚未提交的變更並關閉 Session。子 UoW 共用同一交易。
@@ -23,18 +23,18 @@ framework_repository/
 ├── unit_of_work.py
 ├── models/
 │   ├── __init__.py
-│   ├── definition_entity_base.py
 │   ├── entity_base.py
-│   ├── identity_entity_base.py
-│   ├── standard_entity_base.py
-│   └── transaction_entity_base.py
+│   ├── entity_definition_base.py
+│   ├── entity_identity_base.py
+│   ├── entity_standard_base.py
+│   └── entity_transaction_base.py
 └── repositories/
     ├── __init__.py
     ├── repository_base.py
-    ├── definition_repository_base.py
-    ├── identity_repository_base.py
-    ├── standard_repository_base.py
-    └── transaction_repository_base.py
+    ├── repository_definition_base.py
+    ├── repository_identity_base.py
+    ├── repository_standard_base.py
+    └── repository_transaction_base.py
 ```
 
 ```python
@@ -42,14 +42,14 @@ from framework_repository.database_session_manager import DatabaseSessionManager
 from framework_repository.unit_of_work import UnitOfWork
 from framework_repository.models.entity_base import EntityBase
 from framework_repository.repositories.repository_base import RepositoryBase
-from framework_repository.repositories.definition_repository_base import (
-    DefinitionRepositoryBase,
+from framework_repository.repositories.repository_definition_base import (
+    RepositoryDefinitionBase,
 )
-from framework_repository.repositories.identity_repository_base import (
-    IdentityRepositoryBase,
+from framework_repository.repositories.repository_identity_base import (
+    RepositoryIdentityBase,
 )
-from framework_repository.repositories.transaction_repository_base import (
-    TransactionRepositoryBase,
+from framework_repository.repositories.repository_transaction_base import (
+    RepositoryTransactionBase,
 )
 ```
 
@@ -81,10 +81,10 @@ class EntityBase(FrameworkEntityBase, DeclarativeBase):
 
 ```text
 RepositoryBase[TEntity]
-└── StandardRepositoryBase[TEntity]
-    ├── DefinitionRepositoryBase[TEntity]
-    ├── IdentityRepositoryBase[TEntity]
-    └── TransactionRepositoryBase[TEntity]
+└── RepositoryStandardBase[TEntity]
+    ├── RepositoryDefinitionBase[TEntity]
+    ├── RepositoryIdentityBase[TEntity]
+    └── RepositoryTransactionBase[TEntity]
 ```
 
 共用基底提供 `get_many`、`get_first`、`add` 與硬刪除 `delete`。交易基底加上 `get_by_id(int_id, *, lst_ormo_options=None)`，身分基底加上 `get_by_uuid(uuid_key, *, lst_ormo_options=None)`。查無資料回傳 `None`。Loader options 透過 `populate_existing` 更新已載入的實體。

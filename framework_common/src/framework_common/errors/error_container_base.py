@@ -32,7 +32,7 @@ from framework_common.errors.standalones.validation.value_validation_error impor
 )
 
 
-class ContainerErrorBase:
+class ErrorContainerBase:
     """Expose reusable nested errors without making the container an exception."""
 
     # region Nested Classes

@@ -5,14 +5,13 @@
 提供外部資料來源的共用設定，需要 Python 3.13 以上，執行期不需要第三方套件。
 
 ```python
+from framework_source.data.source_data_base import SourceDataBase
 from framework_source.source_base import SourceBase
 ```
 
-`SourceBase` 位於 `framework_source/source_base.py`。應用程式可沿用此結構，將來源基底放在套件根目錄，旁邊依需要建立 `data/`、`intelligence/` 等來源群組。
+`SourceBase` 提供唯讀的 `timeout`，預設 30 秒。`SourceDataBase` 繼承它並新增唯讀的 `request_interval`，預設 1 秒。網站用戶端負責發送請求與套用間隔，應用程式維護各網站的用戶端、解析器與來源模型。
 
-`SourceBase` 提供唯讀的 `timeout` 和 `request_interval`，預設分別為 30.0 和 1.0 秒。它只儲存設定，由具體的來源用戶端負責開啟連線、發送請求與套用間隔。
-
-應用程式可繼承 `SourceBase` 加入全站共用行為。網站專用的用戶端、解析器及來源模型由各應用程式維護。
+模型推論來源透過 `SourceModelProviderBase` 繼承 `timeout`，沒有請求間隔設定。兩個內建推論來源的逾時預設均為 10 秒。
 
 ## 模型推論 Provider
 
@@ -24,8 +23,8 @@ from framework_source.intelligence.models.sm_model_inference import (
     SmModelInferenceResponse,
     SmModelMessage,
 )
-from framework_source.intelligence.providers.model_provider_base import (
-    ModelProviderBase,
+from framework_source.intelligence.providers.source_model_provider_base import (
+    SourceModelProviderBase,
 )
 from framework_source.intelligence.providers.ollama.src_ollama import SrcOllama
 from framework_source.intelligence.providers.openai_compatible.src_openai_compatible import (
@@ -36,7 +35,7 @@ from framework_source.intelligence.providers.openai_compatible.src_openai_compat
 | 模組 | 內容 |
 | --- | --- |
 | `intelligence/models/sm_model_inference.py` | `SmModelMessage`、`SmModelInferenceRequest`（模型、訊息、選填 JSON Schema、temperature、最大 token 數、選填 `EnumModelThinkingMode`）與 `SmModelInferenceResponse`（回答、結束原因、token 數及原始請求與回應文字） |
-| `intelligence/providers/model_provider_base.py` | `ModelProviderBase(SourceBase)`：抽象的 `model_provider`、`serialize_request()` 與非同步 `infer()`；Provider 不選模型、不組 prompt、不寫日誌 |
+| `intelligence/providers/source_model_provider_base.py` | `SourceModelProviderBase(SourceBase, ABC)`：抽象的 `model_provider`、`serialize_request()` 與非同步 `infer()`；Provider 不選模型、不組 prompt、不寫日誌 |
 | `intelligence/providers/ollama/src_ollama.py` | `SrcOllama` 以非串流方式呼叫 Ollama `POST /api/chat`；思考模式對應 `think`，schema 對應 `format`，`int_num_ctx` 對應 `options.num_ctx` |
 | `intelligence/providers/openai_compatible/src_openai_compatible.py` | `SrcOpenAiCompatible` 呼叫 `POST /v1/chat/completions`（SGLang、vLLM、llama-server）；schema 轉為 strict `json_schema` 回應格式，思考模式寫入 `chat_template_kwargs.enable_thinking` |
 

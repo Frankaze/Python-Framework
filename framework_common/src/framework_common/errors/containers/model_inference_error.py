@@ -1,10 +1,10 @@
 """Group failures of a request sent to an AI model provider."""
 
-from framework_common.errors.container_error_base import ContainerErrorBase
 from framework_common.errors.error_base import ErrorBase
+from framework_common.errors.error_container_base import ErrorContainerBase
 
 
-class ModelInferenceError(ContainerErrorBase):
+class ModelInferenceError(ErrorContainerBase):
     """Expose structured model call failures without display messages.
 
     Every error keeps the exact response text when one arrived, so callers can

@@ -6,21 +6,17 @@ Shared configuration for external data sources. Requires Python 3.13 or later
 and has no third-party runtime dependencies.
 
 ```python
+from framework_source.data.source_data_base import SourceDataBase
 from framework_source.source_base import SourceBase
 ```
 
-`SourceBase` remains in `framework_source/source_base.py`, matching applications
-that keep their shared source base at the package root, alongside source groups
-such as `data/` and `intelligence/`. No empty source groups are created here.
+`SourceBase` exposes a read-only `timeout` (30 seconds by default).
+`SourceDataBase` extends it with a read-only `request_interval` (1 second by
+default). Website clients apply these settings when sending requests.
+Applications maintain site-specific clients, parsers and source models.
 
-`SourceBase` exposes read-only `timeout` and `request_interval` properties,
-defaulting to 30.0 and 1.0 seconds respectively. It stores these settings without
-opening connections, sending requests, or enforcing request timing. Concrete
-source clients are responsible for applying them.
-
-Applications can subclass `SourceBase` for application-wide behavior before
-implementing their concrete sources. Website-specific clients, parsers, and
-source models remain in the application.
+Model providers inherit `timeout` through `SourceModelProviderBase` and have
+no request interval. Both built-in providers default to 10 seconds.
 
 ## Model inference providers
 
@@ -33,8 +29,8 @@ from framework_source.intelligence.models.sm_model_inference import (
     SmModelInferenceResponse,
     SmModelMessage,
 )
-from framework_source.intelligence.providers.model_provider_base import (
-    ModelProviderBase,
+from framework_source.intelligence.providers.source_model_provider_base import (
+    SourceModelProviderBase,
 )
 from framework_source.intelligence.providers.ollama.src_ollama import SrcOllama
 from framework_source.intelligence.providers.openai_compatible.src_openai_compatible import (
@@ -45,7 +41,7 @@ from framework_source.intelligence.providers.openai_compatible.src_openai_compat
 | Module | Holds |
 | --- | --- |
 | `intelligence/models/sm_model_inference.py` | `SmModelMessage`, `SmModelInferenceRequest` (model, messages, optional JSON Schema, temperature, max tokens, optional `EnumModelThinkingMode`) and `SmModelInferenceResponse` (answer, finish reason, token counts and the exact raw request and response texts) |
-| `intelligence/providers/model_provider_base.py` | `ModelProviderBase(SourceBase)`: abstract `model_provider`, `serialize_request()` and async `infer()`; providers do not choose models, build prompts or write logs |
+| `intelligence/providers/source_model_provider_base.py` | `SourceModelProviderBase(SourceBase, ABC)`: abstract `model_provider`, `serialize_request()` and async `infer()`; providers do not choose models, build prompts or write logs |
 | `intelligence/providers/ollama/src_ollama.py` | `SrcOllama` calls Ollama `POST /api/chat` without streaming; the thinking mode maps to `think`, the schema to `format`, and `int_num_ctx` to `options.num_ctx` |
 | `intelligence/providers/openai_compatible/src_openai_compatible.py` | `SrcOpenAiCompatible` calls `POST /v1/chat/completions` (SGLang, vLLM, llama-server); the schema becomes a strict `json_schema` response format and the thinking mode goes to `chat_template_kwargs.enable_thinking` |
 

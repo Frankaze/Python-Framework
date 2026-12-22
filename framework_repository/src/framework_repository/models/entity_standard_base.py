@@ -12,7 +12,7 @@ from framework_repository.audit_context import get_audit_user
 from framework_repository.models.entity_base import EntityBase
 
 
-class StandardEntityBase(EntityBase):
+class EntityStandardBase(EntityBase):
     """Map the four common audit columns with application-supplied identities."""
 
     # region Attributes
@@ -69,7 +69,7 @@ def _stamp_audit_fields(
     """Stamp ORM writes and preserve update times assigned by the service."""
     _obj_entity: object
     for _obj_entity in sqls_session.new:
-        if isinstance(_obj_entity, StandardEntityBase):
+        if isinstance(_obj_entity, EntityStandardBase):
             _uuid_user: UUID = get_audit_user(
                 sqls_session, uuid_default=_obj_entity.default_audit_user_uuid
             )
@@ -77,7 +77,7 @@ def _stamp_audit_fields(
             _obj_entity.update_user = _uuid_user
 
     for _obj_entity in sqls_session.dirty:
-        if isinstance(_obj_entity, StandardEntityBase) and sqls_session.is_modified(
+        if isinstance(_obj_entity, EntityStandardBase) and sqls_session.is_modified(
             _obj_entity, include_collections=False
         ):
             _obj_entity.update_user = get_audit_user(

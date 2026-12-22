@@ -24,12 +24,12 @@ from framework_source.intelligence.models.sm_model_inference import (
     SmModelInferenceResponse,
     SmModelMessage,
 )
-from framework_source.intelligence.providers.model_provider_base import (
-    ModelProviderBase,
+from framework_source.intelligence.providers.source_model_provider_base import (
+    SourceModelProviderBase,
 )
 
 
-class SrcOllama(ModelProviderBase):
+class SrcOllama(SourceModelProviderBase):
     """Send non-streaming chat requests to Ollama POST /api/chat.
 
     By default only loopback hosts are accepted, so user data never leaves
@@ -81,7 +81,7 @@ class SrcOllama(ModelProviderBase):
         self._int_num_ctx: int | None = int_num_ctx
         if not isfinite(flt_timeout) or flt_timeout <= 0:
             raise ValueError("Ollama timeout must be a positive finite number.")
-        super().__init__(flt_timeout, 0.0)
+        super().__init__(flt_timeout)
         self._bol_loopback_only: bool = bol_loopback_only
         self._str_base_url: str = self._validate_base_url(str_base_url)
         self._opener: OpenerDirector = build_opener(SrcOllama._RejectRedirectHandler)

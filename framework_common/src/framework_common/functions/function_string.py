@@ -2,7 +2,7 @@
 
 import re
 
-from framework_common.errors.container_error_base import ContainerErrorBase
+from framework_common.errors.error_container_base import ErrorContainerBase
 
 
 def validate(
@@ -14,7 +14,7 @@ def validate(
     bol_is_ascii_only: bool,
     bol_use_utf16: bool,
     bol_require_trimmed: bool,
-    typ_container: type[ContainerErrorBase],
+    typ_container: type[ErrorContainerBase],
 ) -> None:
     """Validate text while preserving the caller's length and whitespace rules."""
     if obj_actual is None and bol_is_none_allowed:

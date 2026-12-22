@@ -30,7 +30,7 @@
 
 ## 結構化例外
 
-`ErrorBase` 是應用程式例外的基底。`ContainerErrorBase` 提供可繼承的巢狀 `TypeValidationError`、`ValueValidationError`，實作位於 `errors/standalones/validation/`。容器本身提供分類，個別例外可透過共同型別攔截。業務列舉及自訂錯誤由應用程式管理，直接從定義模組匯入。
+`ErrorBase` 是應用程式例外的基底。`ErrorContainerBase` 提供可繼承的巢狀 `TypeValidationError`、`ValueValidationError`，實作位於 `errors/standalones/validation/`。容器本身提供分類，個別例外可透過共同型別攔截。業務列舉及自訂錯誤由應用程式管理，直接從定義模組匯入。
 
 `PersistenceError` 集中 `AlreadyActiveError`、`ClosedError`、`TransactionMarkedForRollbackError` 和 `TransactionRollbackRequestedError`。已關閉和 rollback-only 錯誤以唯讀 `method` 帶出嘗試執行的函式。`CrawlAlreadyRunningError(str_target)` 帶有唯讀 `target` 表示爬取互斥衝突。`CrawlSubUnitOfWorkNotAllowedError` 適用於必須自行提交的爬取，由應用程式的爬取容器公開。
 

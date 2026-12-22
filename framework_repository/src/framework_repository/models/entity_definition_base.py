@@ -1,7 +1,7 @@
 """Standard entities with keys chosen by the application."""
 
-from framework_repository.models.standard_entity_base import StandardEntityBase
+from framework_repository.models.entity_standard_base import EntityStandardBase
 
 
-class DefinitionEntityBase(StandardEntityBase):
+class EntityDefinitionBase(EntityStandardBase):
     """Use an application-defined business key or fixed identifier."""

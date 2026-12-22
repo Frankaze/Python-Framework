@@ -5,12 +5,12 @@ from uuid import UUID
 from sqlalchemy.orm.interfaces import ORMOption
 
 from framework_repository.models.entity_base import EntityBase
-from framework_repository.repositories.standard_repository_base import (
-    StandardRepositoryBase,
+from framework_repository.repositories.repository_standard_base import (
+    RepositoryStandardBase,
 )
 
 
-class IdentityRepositoryBase[TEntity: EntityBase](StandardRepositoryBase[TEntity]):
+class RepositoryIdentityBase[TEntity: EntityBase](RepositoryStandardBase[TEntity]):
     """Add UUID primary-key access to the shared repository operations.
 
     Identity data is created at runtime, has no meaningful order, and may expose

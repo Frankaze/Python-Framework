@@ -3,10 +3,10 @@
 from sqlalchemy import Boolean, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from framework_repository.models.standard_entity_base import StandardEntityBase
+from framework_repository.models.entity_standard_base import EntityStandardBase
 
 
-class IdentityEntityBase(StandardEntityBase):
+class EntityIdentityBase(EntityStandardBase):
     """Retain the soft-delete flag and let each table name its UUID key."""
 
     # region Properties

@@ -24,12 +24,12 @@ from framework_source.intelligence.models.sm_model_inference import (
     SmModelInferenceResponse,
     SmModelMessage,
 )
-from framework_source.intelligence.providers.model_provider_base import (
-    ModelProviderBase,
+from framework_source.intelligence.providers.source_model_provider_base import (
+    SourceModelProviderBase,
 )
 
 
-class SrcOpenAiCompatible(ModelProviderBase):
+class SrcOpenAiCompatible(SourceModelProviderBase):
     """Send non-streaming chat requests to POST /v1/chat/completions.
 
     Works with SGLang, vLLM, llama-server and other servers speaking the
@@ -77,7 +77,7 @@ class SrcOpenAiCompatible(ModelProviderBase):
             raise ValueError(
                 "OpenAI-compatible timeout must be a positive finite number."
             )
-        super().__init__(flt_timeout, 0.0)
+        super().__init__(flt_timeout)
         _str_host: str
         self._set_str_allowed_hosts: frozenset[str] = frozenset(
             _str_host.strip().lower()
