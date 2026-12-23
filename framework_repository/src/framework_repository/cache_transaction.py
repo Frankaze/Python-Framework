@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session, SessionTransaction, UOWTransaction
 if TYPE_CHECKING:
     from framework_repository.repository_cache import RepositoryCache
 
-_STR_CACHE_CONFIG: str = "framework_repository_cache_config"
-_STR_CACHE_TRANSACTION: str = "framework_repository_cache_transaction"
+_CACHE_CONFIG_KEY: str = "framework_repository_cache_config"
+_CACHE_TRANSACTION_KEY: str = "framework_repository_cache_transaction"
 
 
 class _CacheTransaction:
@@ -39,17 +39,17 @@ class _CacheTransaction:
 
     @staticmethod
     def attach(sqls_session: Session) -> None:
-        _cache: RepositoryCache | None = sqls_session.info.get(_STR_CACHE_CONFIG)
+        _cache: RepositoryCache | None = sqls_session.info.get(_CACHE_CONFIG_KEY)
         if _cache is not None:
-            sqls_session.info[_STR_CACHE_TRANSACTION] = _CacheTransaction(_cache)
+            sqls_session.info[_CACHE_TRANSACTION_KEY] = _CacheTransaction(_cache)
 
     @staticmethod
     def get(sqls_session: Session) -> _CacheTransaction | None:
-        return sqls_session.info.get(_STR_CACHE_TRANSACTION)
+        return sqls_session.info.get(_CACHE_TRANSACTION_KEY)
 
     @staticmethod
     def detach(sqls_session: Session) -> None:
-        sqls_session.info.pop(_STR_CACHE_TRANSACTION, None)
+        sqls_session.info.pop(_CACHE_TRANSACTION_KEY, None)
 
     def mark_changed(self, sqls_session: Session, *tpl_str_resources: str) -> None:
         if not tpl_str_resources:

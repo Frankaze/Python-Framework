@@ -6,7 +6,7 @@ from threading import Lock
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from framework_repository.cache_transaction import _STR_CACHE_CONFIG
+from framework_repository.cache_transaction import _CACHE_CONFIG_KEY
 from framework_repository.repository_cache import RepositoryCache
 from framework_utility.log.logger_mixin import LoggerMixin
 
@@ -36,7 +36,7 @@ class DatabaseSessionManager(LoggerMixin):
             self._engine = self._fnc_engine_factory()
             self._fnc_session_factory = sessionmaker(
                 bind=self._engine,
-                info={_STR_CACHE_CONFIG: self._cache}
+                info={_CACHE_CONFIG_KEY: self._cache}
                 if self._cache is not None
                 else None,
             )

@@ -18,7 +18,7 @@ class _AuditContext:
 _AUDIT_CONTEXT: ContextVar[_AuditContext | None] = ContextVar(
     "framework_audit_context", default=None
 )
-_STR_AUDIT_USER_KEY: str = "framework_audit_user_uuid"
+_AUDIT_USER_KEY: str = "framework_audit_user_uuid"
 
 
 @contextmanager
@@ -40,7 +40,7 @@ def set_scoped_audit_user(uuid_user: UUID) -> None:
 
 def get_audit_user(sqls_session: Session, *, uuid_default: UUID | None = None) -> UUID:
     """Resolve the session actor, the operation actor, or an application default."""
-    _uuid_user: UUID | None = sqls_session.info.get(_STR_AUDIT_USER_KEY)
+    _uuid_user: UUID | None = sqls_session.info.get(_AUDIT_USER_KEY)
     if _uuid_user is not None:
         return _uuid_user
     _audit_context: _AuditContext | None = _AUDIT_CONTEXT.get()
@@ -53,4 +53,4 @@ def get_audit_user(sqls_session: Session, *, uuid_default: UUID | None = None) -
 
 def set_session_audit_user(sqls_session: Session, uuid_user: UUID) -> None:
     """Attribute a transaction to a specific identity."""
-    sqls_session.info[_STR_AUDIT_USER_KEY] = uuid_user
+    sqls_session.info[_AUDIT_USER_KEY] = uuid_user

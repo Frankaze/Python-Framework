@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from framework_repository.cache_transaction import _CacheTransaction
 from framework_utility.log.logger_mixin import LoggerMixin
 
-_STR_READ: str = """
+_READ_SCRIPT: str = """
 local version = redis.call('GET', KEYS[1])
 if not version then
     version = ARGV[1]
@@ -26,13 +26,13 @@ if value and string.sub(value, 1, #prefix) == prefix then
 end
 return {version, false}
 """
-_STR_FILL: str = """
+_FILL_SCRIPT: str = """
 if redis.call('GET', KEYS[1]) == ARGV[1] then
     return redis.call('SET', KEYS[2], ARGV[1] .. ':' .. ARGV[2], 'EX', ARGV[3])
 end
 return false
 """
-_STR_INVALIDATE: str = "return redis.call('SET', KEYS[1], ARGV[1])"
+_INVALIDATE_SCRIPT: str = "return redis.call('SET', KEYS[1], ARGV[1])"
 
 
 class RedisScriptClientProtocol(Protocol):
@@ -82,7 +82,7 @@ class RepositoryCache(LoggerMixin):
         _str_key: str = f"{_str_scope}:{str_query_key}"
         try:
             _obj_reply: object = self._client.eval(
-                _STR_READ, 2, _str_scope, _str_key, uuid4().hex
+                _READ_SCRIPT, 2, _str_scope, _str_key, uuid4().hex
             )
             if not isinstance(_obj_reply, (list, tuple)) or len(_obj_reply) != 2:
                 raise TypeError("Expected a Redis version and payload.")
@@ -108,7 +108,7 @@ class RepositoryCache(LoggerMixin):
         try:
             if _version is not None and _is_json_value(_result):
                 self._client.eval(
-                    _STR_FILL,
+                    _FILL_SCRIPT,
                     2,
                     _str_scope,
                     _str_key,
@@ -130,7 +130,7 @@ class RepositoryCache(LoggerMixin):
         for _str_resource in sorted(set(tpl_str_resources)):
             _str_scope: str = f"{self._str_project}:{_str_resource}"
             try:
-                self._client.eval(_STR_INVALIDATE, 1, _str_scope, uuid4().hex)
+                self._client.eval(_INVALIDATE_SCRIPT, 1, _str_scope, uuid4().hex)
             except Exception as _exc_error:  # noqa: BLE001 - The database has committed.
                 self._logger.error(
                     "Repository cache invalidation failed scope=%s error=%s",
