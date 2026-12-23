@@ -77,7 +77,7 @@ under permissive licenses. Size and quality are per instance, so different
 pictures can keep different settings.
 
 - `read_info(byt_image)` fully decodes the image and returns the Pillow format
-  (`ImageConverter.STR_FORMAT_JPEG`, `STR_FORMAT_PNG`, `STR_FORMAT_HEIF`, ...)
+  (`ImageConverter.FORMAT_JPEG`, `FORMAT_PNG`, `FORMAT_HEIF`, ...)
   and the upright width and height after EXIF orientation.
 - `to_square_jpeg(byt_image)` turns the image upright, crops the centered
   square, resizes with Lanczos to the configured size, places transparency on

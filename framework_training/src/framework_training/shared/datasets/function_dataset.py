@@ -11,9 +11,9 @@ from framework_training.shared.datasets.samples.sample_base import (
     SampleBase,
 )
 
-STR_DATASET_FILE_NAME: str = "dataset.jsonl"
-STR_MANIFEST_FILE_NAME: str = "manifest.json"
-STR_IMPORT_SOURCE_PREFIX: str = "import:"
+DATASET_FILE_NAME: str = "dataset.jsonl"
+DATASET_MANIFEST_FILE_NAME: str = "manifest.json"
+IMPORT_SOURCE_PREFIX: str = "import:"
 
 
 def write_dataset[TSample: SampleBase](
@@ -30,9 +30,9 @@ def write_dataset[TSample: SampleBase](
     existing dataset file is never overwritten; FileExistsError is raised
     instead.
     """
-    if (Path(str_directory) / STR_DATASET_FILE_NAME).exists():
+    if (Path(str_directory) / DATASET_FILE_NAME).exists():
         raise FileExistsError(
-            f"{Path(str_directory) / STR_DATASET_FILE_NAME} already exists."
+            f"{Path(str_directory) / DATASET_FILE_NAME} already exists."
         )
 
     _str_content: str = "".join(
@@ -43,10 +43,10 @@ def write_dataset[TSample: SampleBase](
     )
 
     Path(str_directory).mkdir(parents=True, exist_ok=True)
-    (Path(str_directory) / STR_DATASET_FILE_NAME).write_text(
+    (Path(str_directory) / DATASET_FILE_NAME).write_text(
         _str_content, encoding="utf-8", newline="\n"
     )
-    _mfst_dataset.write(str(Path(str_directory) / STR_MANIFEST_FILE_NAME))
+    _mfst_dataset.write(str(Path(str_directory) / DATASET_MANIFEST_FILE_NAME))
     return _mfst_dataset
 
 
@@ -69,7 +69,7 @@ def import_dataset[TSample: SampleBase](
     return write_dataset(
         str_directory,
         _lst_smpl_imported,
-        f"{STR_IMPORT_SOURCE_PREFIX}{Path(str_source_file).name}",
+        f"{IMPORT_SOURCE_PREFIX}{Path(str_source_file).name}",
         dic_extra,
     )
 
@@ -80,7 +80,7 @@ def read_dataset_manifest(str_directory: str) -> MfstDataset:
     Callers use it to learn the data type before choosing the sample class
     for read_dataset. A missing manifest raises FileNotFoundError.
     """
-    return MfstDataset.read(str(Path(str_directory) / STR_MANIFEST_FILE_NAME))
+    return MfstDataset.read(str(Path(str_directory) / DATASET_MANIFEST_FILE_NAME))
 
 
 def read_dataset[TSample: SampleBase](
@@ -98,7 +98,7 @@ def read_dataset[TSample: SampleBase](
             typ_sample.DATA_TYPE, _mfst_dataset.data_type
         )
     _str_content: str = (
-        (Path(str_directory) / STR_DATASET_FILE_NAME).read_bytes().decode("utf-8")
+        (Path(str_directory) / DATASET_FILE_NAME).read_bytes().decode("utf-8")
     )
     _mfst_dataset.verify(_str_content)
 

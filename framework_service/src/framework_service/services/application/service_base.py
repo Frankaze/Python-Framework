@@ -140,7 +140,7 @@ class ServiceBase(LoggerMixin):
     def _get_update_values[TUpdate: DmAssignedBase](
         self,
         dm_update: TUpdate | None,
-        typ_mapper: type[ServiceBase.UpdateMapperBase[TUpdate]],
+        typ_mapper: type[ServiceBase.MapperUpdateBase[TUpdate]],
     ) -> dict[str, object]:
         """Validate and map all update values before accessing an entity."""
         if dm_update is None:
@@ -179,7 +179,7 @@ class ServiceBase(LoggerMixin):
         self,
         ent_entity: TEntity,
         dm_update: TUpdate,
-        typ_mapper: type[ServiceBase.UpdateMapperBase[TUpdate]],
+        typ_mapper: type[ServiceBase.MapperUpdateBase[TUpdate]],
     ) -> bool:
         """Apply changed mapped values without owning audit fields or commits."""
         _dic_values: dict[str, object] = self._get_update_values(dm_update, typ_mapper)
@@ -218,7 +218,7 @@ class ServiceBase(LoggerMixin):
 
         # endregion Public Methods
 
-    class UpdateMapperBase[TUpdate: DmAssignedBase](ABC):
+    class MapperUpdateBase[TUpdate: DmAssignedBase](ABC):
         """Map explicit updates to validated ORM attribute names and values."""
 
         # region Public Methods
@@ -238,7 +238,7 @@ class ServiceBase(LoggerMixin):
             """Validate and convert assigned fields without mutating an entity."""
             raise FunctionValidationNotImplementedError(
                 typ_owner=cls,
-                fnc_method=ServiceBase.UpdateMapperBase.to_update_values.__func__,
+                fnc_method=ServiceBase.MapperUpdateBase.to_update_values.__func__,
             )
 
         # endregion Public Methods

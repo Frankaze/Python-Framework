@@ -54,14 +54,14 @@ class _CacheTransaction:
     def mark_changed(self, sqls_session: Session, *tpl_str_resources: str) -> None:
         if not tpl_str_resources:
             return
-        _transaction: SessionTransaction | None = (
+        _sqlstxn_current: SessionTransaction | None = (
             sqls_session.get_nested_transaction() or sqls_session.get_transaction()
         )
-        if _transaction is None:
+        if _sqlstxn_current is None:
             raise InvalidRequestError(
                 "Cache invalidation requires an active transaction."
             )
-        self._dic_scopes.setdefault(_transaction, set()).update(tpl_str_resources)
+        self._dic_scopes.setdefault(_sqlstxn_current, set()).update(tpl_str_resources)
 
     def reset_committed(self) -> None:
         self._set_str_committed.clear()
@@ -79,24 +79,28 @@ class _CacheTransaction:
         self.mark_changed(sqls_session, *self._cache._resources_for(type(obj_entity)))
 
     def _record_commit(self, sqls_session: Session) -> None:
-        _nested: SessionTransaction | None = sqls_session.get_nested_transaction()
-        if _nested is not None:
-            _parent: SessionTransaction | None = _nested.parent
-            _set_str_resources: set[str] | None = self._dic_scopes.get(_nested)
-            if _parent is not None and _set_str_resources:
-                self._dic_scopes.setdefault(_parent, set()).update(_set_str_resources)
+        _sqlstxn_nested: SessionTransaction | None = (
+            sqls_session.get_nested_transaction()
+        )
+        if _sqlstxn_nested is not None:
+            _sqlstxn_parent: SessionTransaction | None = _sqlstxn_nested.parent
+            _set_str_resources: set[str] | None = self._dic_scopes.get(_sqlstxn_nested)
+            if _sqlstxn_parent is not None and _set_str_resources:
+                self._dic_scopes.setdefault(_sqlstxn_parent, set()).update(
+                    _set_str_resources
+                )
             return
 
-        _root: SessionTransaction | None = sqls_session.get_transaction()
-        if _root is not None:
-            self._set_str_committed.update(self._dic_scopes.get(_root, ()))
+        _sqlstxn_root: SessionTransaction | None = sqls_session.get_transaction()
+        if _sqlstxn_root is not None:
+            self._set_str_committed.update(self._dic_scopes.get(_sqlstxn_root, ()))
 
     # endregion Internal Methods
 
 
 @event.listens_for(Session, "after_flush")
 def _collect_written_entities(
-    sqls_session: Session, transaction: UOWTransaction
+    sqls_session: Session, uowtxn_flush: UOWTransaction
 ) -> None:
     """Read ORM histories after the audit hook and before flush resets them."""
     _cache_transaction: _CacheTransaction | None = _CacheTransaction.get(sqls_session)
@@ -105,10 +109,10 @@ def _collect_written_entities(
 
     _obj_entity: object
     for _obj_entity in sqls_session.new:
-        if inspect(_obj_entity) in transaction.states:
+        if inspect(_obj_entity) in uowtxn_flush.states:
             _cache_transaction._collect(sqls_session, _obj_entity)
     for _obj_entity in sqls_session.dirty:
-        if inspect(_obj_entity) in transaction.states and sqls_session.is_modified(
+        if inspect(_obj_entity) in uowtxn_flush.states and sqls_session.is_modified(
             _obj_entity, include_collections=False
         ):
             _cache_transaction._collect(sqls_session, _obj_entity)
@@ -131,8 +135,8 @@ def _record_committed_scopes(sqls_session: Session) -> None:
 
 @event.listens_for(Session, "after_transaction_end")
 def _discard_transaction_scopes(
-    sqls_session: Session, transaction: SessionTransaction
+    sqls_session: Session, sqlstxn_ended: SessionTransaction
 ) -> None:
     _cache_transaction: _CacheTransaction | None = _CacheTransaction.get(sqls_session)
     if _cache_transaction is not None:
-        _cache_transaction._dic_scopes.pop(transaction, None)
+        _cache_transaction._dic_scopes.pop(sqlstxn_ended, None)

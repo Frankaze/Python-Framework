@@ -5,7 +5,7 @@ from datetime import datetime
 
 from framework_training.shared.manifests.manifest_base import ManifestBase
 
-INT_FORMAT_VERSION: int = 1
+MODEL_MANIFEST_FORMAT_VERSION: int = 1
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -21,7 +21,7 @@ class MfstModel(ManifestBase):
 
     # region Attributes
 
-    format_version: int = INT_FORMAT_VERSION
+    format_version: int = MODEL_MANIFEST_FORMAT_VERSION
     model_id: str
     base_model: str
     base_model_revision: str

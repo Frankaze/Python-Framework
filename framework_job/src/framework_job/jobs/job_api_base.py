@@ -75,13 +75,13 @@ class JobApiBase(JobBase):
         They are arguments instead of instance fields so that concurrent
         executions cannot mix them up.
         """
-        _request: Request = self._build_request(
+        _req: Request = self._build_request(
             vmjb_context, self.validate_api_url(str_api_url), dic_headers or {}
         )
         try:
             _int_status_code: int
             _str_response: str | None
-            _int_status_code, _str_response = self._send(_request)
+            _int_status_code, _str_response = self._send(_req)
         except TimeoutError:
             return self._create_timeout_result(vmjb_context)
         except URLError as _exc_url:
@@ -161,12 +161,12 @@ class JobApiBase(JobBase):
             method=self.http_method,
         )
 
-    def _send(self, request: Request) -> tuple[int, str | None]:
+    def _send(self, req: Request) -> tuple[int, str | None]:
         """Return the status and body of any HTTP response, including errors."""
         try:
-            _response: HTTPResponse
-            with self._opener.open(request, timeout=self.timeout) as _response:
-                return _response.status, self._read_text(_response, _response.headers)
+            _resp: HTTPResponse
+            with self._opener.open(req, timeout=self.timeout) as _resp:
+                return _resp.status, self._read_text(_resp, _resp.headers)
         except HTTPError as _exc_http:
             with _exc_http:
                 try:
@@ -176,7 +176,7 @@ class JobApiBase(JobBase):
                     return _exc_http.code, None
 
     def _read_text(
-        self, response: HTTPResponse | HTTPError, headers: Message
+        self, resp: HTTPResponse | HTTPError, headers: Message
     ) -> str | None:
         """Read a bounded body in its declared charset; empty becomes None.
 
@@ -185,8 +185,8 @@ class JobApiBase(JobBase):
         """
         # http.client leaves the length None when no body length applies, such as
         # for chunked responses. HTTPError proxies it from the wrapped response.
-        _int_expected_length: int | None = getattr(response, "length", None)
-        _byt_body: bytes = response.read(self.MAX_RESPONSE_BYTES + 1)
+        _int_expected_length: int | None = getattr(resp, "length", None)
+        _byt_body: bytes = resp.read(self.MAX_RESPONSE_BYTES + 1)
         if len(_byt_body) > self.MAX_RESPONSE_BYTES:
             _byt_body = _byt_body[: self.MAX_RESPONSE_BYTES]
             self._logger.warning(

@@ -21,29 +21,27 @@ from framework_common.errors.standalones.validation.value_validation_error impor
 from framework_training.shared.configs.cfg_data import CfgData
 from framework_training.shared.configs.cfg_model import CfgModel
 
-STR_DOWNLOAD_METADATA_DIRECTORY: str = ".cache/huggingface/download"
-STR_DOWNLOAD_METADATA_PATTERN: str = "*.metadata"
-STR_CHAT_TEMPLATE_FILE_NAME: str = "chat_template.jinja"
-STR_CHAT_TEMPLATE_OPTION_EXPECTED: str = "a variable used by chat_template.jinja"
-STR_MODEL_CONFIG_FILE_NAME: str = "config.json"
-STR_MODEL_TYPE_KEY: str = "model_type"
+DOWNLOAD_METADATA_DIRECTORY: str = ".cache/huggingface/download"
+DOWNLOAD_METADATA_PATTERN: str = "*.metadata"
+CHAT_TEMPLATE_FILE_NAME: str = "chat_template.jinja"
+CHAT_TEMPLATE_OPTION_EXPECTED: str = "a variable used by chat_template.jinja"
+MODEL_CONFIG_FILE_NAME: str = "config.json"
+MODEL_TYPE_KEY: str = "model_type"
 
 
 def verify_base_model_revision(str_directory: str, str_expected_revision: str) -> None:
     """Raise unless every downloaded file of the base model is the expected revision.
 
     `hf download --revision <commit> --local-dir <directory>` writes one
-    .metadata file per downloaded file under STR_DOWNLOAD_METADATA_DIRECTORY,
+    .metadata file per downloaded file under DOWNLOAD_METADATA_DIRECTORY,
     and its first line is the commit the file came from. A copy without these
     files has no recorded revision, so FileNotFoundError is raised instead of
     trusting it. Different or unexpected commits raise
     BaseModelRevisionMismatchError with every commit found.
     """
-    _path_metadata_directory: Path = Path(
-        str_directory, STR_DOWNLOAD_METADATA_DIRECTORY
-    )
+    _path_metadata_directory: Path = Path(str_directory, DOWNLOAD_METADATA_DIRECTORY)
     _lst_path_metadata: list[Path] = sorted(
-        _path_metadata_directory.rglob(STR_DOWNLOAD_METADATA_PATTERN)
+        _path_metadata_directory.rglob(DOWNLOAD_METADATA_PATTERN)
     )
     if not _lst_path_metadata:
         raise FileNotFoundError(
@@ -69,19 +67,19 @@ def verify_chat_template_options(
     apply_chat_template silently ignores variables its template never reads,
     so a misspelled name or one left over from another model would change
     nothing. Each name must appear as a whole word in
-    STR_CHAT_TEMPLATE_FILE_NAME; the first one that does not raises
+    CHAT_TEMPLATE_FILE_NAME; the first one that does not raises
     ValueValidationError. Empty options need no template.
     """
     if not dic_options:
         return
-    _str_template: str = Path(str_directory, STR_CHAT_TEMPLATE_FILE_NAME).read_text(
+    _str_template: str = Path(str_directory, CHAT_TEMPLATE_FILE_NAME).read_text(
         encoding="utf-8"
     )
     for _str_name in dic_options:
         if re.search(rf"\b{re.escape(_str_name)}\b", _str_template) is None:
             raise ValueValidationError(
                 signature(CfgData).parameters["chat_template_options"],
-                STR_CHAT_TEMPLATE_OPTION_EXPECTED,
+                CHAT_TEMPLATE_OPTION_EXPECTED,
                 _str_name,
             )
 
@@ -91,16 +89,16 @@ def verify_lora_target_modules(
 ) -> None:
     """Raise unless every LoRA target module belongs to the base model architecture.
 
-    The architecture is the top-level STR_MODEL_TYPE_KEY of
-    STR_MODEL_CONFIG_FILE_NAME, so no weights are loaded. An architecture
+    The architecture is the top-level MODEL_TYPE_KEY of
+    MODEL_CONFIG_FILE_NAME, so no weights are loaded. An architecture
     missing from EnumTrainingModelArchitecture, or a module whose
     architectures do not include it, raises ValueValidationNotAllowedError
     with the allowed values.
     """
-    with Path(str_directory, STR_MODEL_CONFIG_FILE_NAME).open(
+    with Path(str_directory, MODEL_CONFIG_FILE_NAME).open(
         encoding="utf-8"
     ) as _file_model_config:
-        _obj_model_type: object = json.load(_file_model_config).get(STR_MODEL_TYPE_KEY)
+        _obj_model_type: object = json.load(_file_model_config).get(MODEL_TYPE_KEY)
     _tpl_str_architectures: tuple[str, ...] = tuple(
         _enm_supported.value for _enm_supported in EnumTrainingModelArchitecture
     )

@@ -36,15 +36,15 @@ from framework_training.shared.datasets.samples.smpl_prompt_completion import (
 from framework_training.shared.runs.dir_run import DirRun
 from framework_training.training.mfst_split import MfstSplit
 
-INT_MINIMUM_GROUP_COUNT: int = 2
-FLT_DEFAULT_MIX_RATIO: float = 1.0
-STR_SPLIT_RANDOM_SUFFIX: str = "split"
-STR_MIX_RANDOM_SUFFIX: str = "mix"
-DIC_TYP_SAMPLE_BY_DATA_TYPE: dict[EnumTrainingDataType, type[SampleBase]] = {
+MINIMUM_GROUP_COUNT: int = 2
+DEFAULT_MIX_RATIO: float = 1.0
+SPLIT_RANDOM_SUFFIX: str = "split"
+MIX_RANDOM_SUFFIX: str = "mix"
+SAMPLE_TYPE_BY_DATA_TYPE: dict[EnumTrainingDataType, type[SampleBase]] = {
     EnumTrainingDataType.LANGUAGE_MODELING: SmplLanguageModeling,
     EnumTrainingDataType.PROMPT_COMPLETION: SmplPromptCompletion,
 }
-STR_MIX_RATIO_EXPECTED: str = "at least one kind above 0"
+MIX_RATIO_EXPECTED: str = "at least one kind above 0"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -53,7 +53,7 @@ class DatasetPrepared:
 
     Samples keep meta for tracing, both in memory and in the files written by
     write; the training modules remove meta before data reaches the trainer.
-    DIC_TYP_SAMPLE_BY_DATA_TYPE lists the supported data types and the sample
+    SAMPLE_TYPE_BY_DATA_TYPE lists the supported data types and the sample
     class that reads each of them.
     """
 
@@ -98,7 +98,7 @@ class DatasetPrepared:
         _set_str_validation_groups: set[str] = cls._select_validation_groups(
             _lst_smpl_converted,
             flt_validation_ratio,
-            random.Random(f"{int_seed}:{STR_SPLIT_RANDOM_SUFFIX}"),
+            random.Random(f"{int_seed}:{SPLIT_RANDOM_SUFFIX}"),
         )
         _lst_smpl_validation: list[SmplPromptCompletion] = [
             _smpl_converted
@@ -113,7 +113,7 @@ class DatasetPrepared:
         cls._ensure_train_kinds(mfst_dataset, _lst_smpl_train)
 
         _dic_mix_ratio: dict[str, float] = {
-            _str_kind: (dic_mix_ratio or {}).get(_str_kind, FLT_DEFAULT_MIX_RATIO)
+            _str_kind: (dic_mix_ratio or {}).get(_str_kind, DEFAULT_MIX_RATIO)
             for _str_kind in mfst_dataset.kind_counts
         }
         if not any(_flt_ratio > 0 for _flt_ratio in _dic_mix_ratio.values()):
@@ -121,13 +121,13 @@ class DatasetPrepared:
                 obj_field=signature(DatasetPrepared.from_dataset).parameters[
                     "dic_mix_ratio"
                 ],
-                obj_expected=STR_MIX_RATIO_EXPECTED,
+                obj_expected=MIX_RATIO_EXPECTED,
                 obj_actual=dic_mix_ratio,
             )
         _lst_smpl_train = cls._mix_train_by_kind(
             _lst_smpl_train,
             _dic_mix_ratio,
-            random.Random(f"{int_seed}:{STR_MIX_RANDOM_SUFFIX}"),
+            random.Random(f"{int_seed}:{MIX_RANDOM_SUFFIX}"),
         )
 
         return cls(
@@ -193,13 +193,13 @@ class DatasetPrepared:
         dic_mix_ratio: dict[str, float] | None,
     ) -> None:
         """Reject unsupported data types, mismatched samples and invalid ratios."""
-        if mfst_dataset.data_type not in DIC_TYP_SAMPLE_BY_DATA_TYPE:
+        if mfst_dataset.data_type not in SAMPLE_TYPE_BY_DATA_TYPE:
             raise ValueValidationNotAllowedError(
                 obj_field=signature(DatasetPrepared.from_dataset).parameters[
                     "mfst_dataset"
                 ],
                 obj_actual=mfst_dataset.data_type,
-                tpl_allowed_values=tuple(DIC_TYP_SAMPLE_BY_DATA_TYPE),
+                tpl_allowed_values=tuple(SAMPLE_TYPE_BY_DATA_TYPE),
             )
         if len(seq_smpl_source) != mfst_dataset.record_count:
             raise ValueValidationError(
@@ -270,9 +270,9 @@ class DatasetPrepared:
         _set_str_validation_groups: set[str] = set()
         for _str_kind in sorted(_dic_set_str_kind_groups):
             _lst_str_groups: list[str] = sorted(_dic_set_str_kind_groups[_str_kind])
-            if len(_lst_str_groups) < INT_MINIMUM_GROUP_COUNT:
+            if len(_lst_str_groups) < MINIMUM_GROUP_COUNT:
                 raise DatasetKindGroupInsufficientError(
-                    _str_kind, len(_lst_str_groups), INT_MINIMUM_GROUP_COUNT
+                    _str_kind, len(_lst_str_groups), MINIMUM_GROUP_COUNT
                 )
             _int_validation_count: int = min(
                 len(_lst_str_groups) - 1,

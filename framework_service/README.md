@@ -61,7 +61,7 @@ rejects a missing or unassigned query and empty mapped conditions, without
 creating a Session or running SQL. Application mappers map assigned `None` to
 `IS NULL`; omitted fields generate no predicate.
 
-`ServiceBase.UpdateMapperBase[TUpdate]` defines the abstract class method
+`ServiceBase.MapperUpdateBase[TUpdate]` defines the abstract class method
 `to_update_values()` contract. Application mappers validate every assigned value
 and return a dictionary of ORM attribute names and converted values. Explicit
 `None` means SQL NULL and must be rejected for non-nullable fields as appropriate.
@@ -103,7 +103,7 @@ Malformed tuples, unsupported operations, and None operands for Increment or
 Append are rejected before registration. Mappers still validate operand types,
 nullability, precision, and schema limits. Database constraints apply to results.
 
-`UpdateMapperBase.to_update_operations()` defaults to matching model/ORM names.
+`MapperUpdateBase.to_update_operations()` defaults to matching model/ORM names.
 Override it along with `to_update_values()` when names differ. Repository receives
 converted operands and operation mappings, never the Domain Model or raw tuples.
 The Repository stages SQL arithmetic/concatenation; the outer UoW executes it at

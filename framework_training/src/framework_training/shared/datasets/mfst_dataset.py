@@ -25,7 +25,7 @@ from framework_training.shared.datasets.samples.sample_base import (
 )
 from framework_training.shared.manifests.manifest_base import ManifestBase
 
-INT_FORMAT_VERSION: int = 2
+DATASET_MANIFEST_FORMAT_VERSION: int = 2
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -42,7 +42,7 @@ class MfstDataset(ManifestBase):
 
     # region Attributes
 
-    format_version: int = INT_FORMAT_VERSION
+    format_version: int = DATASET_MANIFEST_FORMAT_VERSION
     data_revision: str
     source: str
     data_type: EnumTrainingDataType

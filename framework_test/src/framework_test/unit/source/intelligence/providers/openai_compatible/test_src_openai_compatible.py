@@ -391,14 +391,14 @@ def test_infer_keeps_raw_texts_on_success(monkeypatch: pytest.MonkeyPatch) -> No
     assert _sm_response.request_content == _src_provider.serialize_request(
         _create_request(RESPONSE_SCHEMA)
     )
-    _request: Request
+    _req: Request
     _flt_timeout: float
-    _request, _flt_timeout = _fake_opener.requests[0]
-    assert _request.full_url == f"{BASE_URL}/v1/chat/completions"
-    assert _request.get_method() == "POST"
-    assert _request.data == (_sm_response.request_content or "").encode()
-    assert _request.get_header("Content-type") == "application/json"
-    assert _request.get_header("Authorization") is None
+    _req, _flt_timeout = _fake_opener.requests[0]
+    assert _req.full_url == f"{BASE_URL}/v1/chat/completions"
+    assert _req.get_method() == "POST"
+    assert _req.data == (_sm_response.request_content or "").encode()
+    assert _req.get_header("Content-type") == "application/json"
+    assert _req.get_header("Authorization") is None
     assert _flt_timeout == 3.0
 
 
@@ -414,10 +414,10 @@ def test_infer_sends_bearer_header_only(monkeypatch: pytest.MonkeyPatch) -> None
         _src_provider.infer(_create_request())
     )
 
-    _request: Request = _fake_opener.requests[0][0]
-    assert _request.get_header("Authorization") == f"Bearer {API_KEY}"
+    _req: Request = _fake_opener.requests[0][0]
+    assert _req.get_header("Authorization") == f"Bearer {API_KEY}"
     assert API_KEY not in (_sm_response.request_content or "")
-    assert API_KEY not in _request.full_url
+    assert API_KEY not in _req.full_url
     assert API_KEY not in repr(_src_provider)
 
 
@@ -588,10 +588,10 @@ def test_infer_keeps_http_status_and_body(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.mark.unit
 def test_infer_rejects_oversized_response(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reject a body larger than INT_MAX_RESPONSE_BYTES."""
+    """Reject a body larger than MAX_RESPONSE_BYTES."""
     _src_provider: SrcOpenAiCompatible = _create_src(
         monkeypatch,
-        FakeOpener(byt_body=b"x" * (SrcOpenAiCompatible.INT_MAX_RESPONSE_BYTES + 1)),
+        FakeOpener(byt_body=b"x" * (SrcOpenAiCompatible.MAX_RESPONSE_BYTES + 1)),
     )
 
     _exception_info: pytest.ExceptionInfo[ModelInferenceError.ResponseInvalidError]
@@ -603,10 +603,10 @@ def test_infer_rejects_oversized_response(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.mark.unit
 def test_infer_accepts_response_at_size_limit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Read a body of exactly INT_MAX_RESPONSE_BYTES before parsing it."""
+    """Read a body of exactly MAX_RESPONSE_BYTES before parsing it."""
     _byt_body: bytes = _create_body()
     _byt_padded: bytes = _byt_body + b" " * (
-        SrcOpenAiCompatible.INT_MAX_RESPONSE_BYTES - len(_byt_body)
+        SrcOpenAiCompatible.MAX_RESPONSE_BYTES - len(_byt_body)
     )
     _src_provider: SrcOpenAiCompatible = _create_src(
         monkeypatch, FakeOpener(byt_body=_byt_padded)
@@ -630,11 +630,11 @@ def test_reject_redirect_handler_refuses_redirect() -> None:
     _redirect_handler: HTTPRedirectHandler = (
         SrcOpenAiCompatible._RejectRedirectHandler()
     )
-    _request: Request = Request(f"{BASE_URL}/v1/chat/completions", method="POST")
+    _req: Request = Request(f"{BASE_URL}/v1/chat/completions", method="POST")
 
     with pytest.raises(ModelInferenceError.ProviderUnavailableError):
         _redirect_handler.redirect_request(
-            _request, None, 307, "redirect", Message(), "https://evil.example.com"
+            _req, None, 307, "redirect", Message(), "https://evil.example.com"
         )
 
 

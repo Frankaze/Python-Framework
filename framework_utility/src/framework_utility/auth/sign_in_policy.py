@@ -127,38 +127,41 @@ class SignInPolicy:
         return _str_normalized
 
     @staticmethod
-    def is_locked(dm_state: SignInAccountState) -> bool:
+    def is_locked(account_state: SignInAccountState) -> bool:
         """Return whether the account is locked, for any lock reason."""
-        return dm_state.user_status is EnumUserStatus.LOCKED
+        return account_state.user_status is EnumUserStatus.LOCKED
 
     @staticmethod
-    def can_sign_in(dm_state: SignInAccountState) -> bool:
+    def can_sign_in(account_state: SignInAccountState) -> bool:
         """Return whether the account status allows signing in."""
-        return dm_state.user_status is EnumUserStatus.ACTIVE
+        return account_state.user_status is EnumUserStatus.ACTIVE
 
     @staticmethod
-    def release_expired_lock(dm_state: SignInAccountState, dt_now: datetime) -> bool:
+    def release_expired_lock(
+        account_state: SignInAccountState, dt_now: datetime
+    ) -> bool:
         """Lift a failed-sign-in lock whose period has ended; return whether it did.
 
         Only TOO_MANY_FAILED_SIGN_INS lifts itself. Locks set by an admin, or
         without lock_until_at, stay until an admin removes them.
         """
         if (
-            dm_state.user_status is not EnumUserStatus.LOCKED
-            or dm_state.lock_reason is not EnumUserLockReason.TOO_MANY_FAILED_SIGN_INS
-            or dm_state.lock_until_at is None
-            or dm_state.lock_until_at > dt_now
+            account_state.user_status is not EnumUserStatus.LOCKED
+            or account_state.lock_reason
+            is not EnumUserLockReason.TOO_MANY_FAILED_SIGN_INS
+            or account_state.lock_until_at is None
+            or account_state.lock_until_at > dt_now
         ):
             return False
-        dm_state.user_status = EnumUserStatus.ACTIVE
-        dm_state.lock_reason = None
-        dm_state.lock_at = None
-        dm_state.lock_until_at = None
-        dm_state.failed_sign_in_count = 0
+        account_state.user_status = EnumUserStatus.ACTIVE
+        account_state.lock_reason = None
+        account_state.lock_at = None
+        account_state.lock_until_at = None
+        account_state.failed_sign_in_count = 0
         return True
 
     def record_failed_sign_in(
-        self, dm_state: SignInAccountState, dt_now: datetime
+        self, account_state: SignInAccountState, dt_now: datetime
     ) -> bool:
         """Count a wrong password; return whether the state changed.
 
@@ -167,25 +170,27 @@ class SignInPolicy:
         only count: locking them would later unlock them as Active, skipping
         email verification or reopening a closed account.
         """
-        if self.is_locked(dm_state):
+        if self.is_locked(account_state):
             return False
-        dm_state.failed_sign_in_count += 1
+        account_state.failed_sign_in_count += 1
         if (
-            dm_state.user_status is EnumUserStatus.ACTIVE
-            and dm_state.failed_sign_in_count >= self._int_max_failed_count
+            account_state.user_status is EnumUserStatus.ACTIVE
+            and account_state.failed_sign_in_count >= self._int_max_failed_count
         ):
-            dm_state.user_status = EnumUserStatus.LOCKED
-            dm_state.lock_reason = EnumUserLockReason.TOO_MANY_FAILED_SIGN_INS
-            dm_state.lock_at = dt_now
-            dm_state.lock_until_at = dt_now + timedelta(minutes=self._int_lock_minutes)
+            account_state.user_status = EnumUserStatus.LOCKED
+            account_state.lock_reason = EnumUserLockReason.TOO_MANY_FAILED_SIGN_INS
+            account_state.lock_at = dt_now
+            account_state.lock_until_at = dt_now + timedelta(
+                minutes=self._int_lock_minutes
+            )
         return True
 
     @staticmethod
-    def record_successful_sign_in(dm_state: SignInAccountState) -> bool:
+    def record_successful_sign_in(account_state: SignInAccountState) -> bool:
         """Reset the consecutive failure count; return whether it changed."""
-        if dm_state.failed_sign_in_count == 0:
+        if account_state.failed_sign_in_count == 0:
             return False
-        dm_state.failed_sign_in_count = 0
+        account_state.failed_sign_in_count = 0
         return True
 
     def get_session_expire_at(self, dt_now: datetime) -> datetime:

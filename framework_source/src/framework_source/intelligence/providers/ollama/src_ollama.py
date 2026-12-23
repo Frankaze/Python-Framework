@@ -33,7 +33,7 @@ class SrcOllama(SourceModelProviderBase):
     """Send non-streaming chat requests to Ollama POST /api/chat.
 
     By default only loopback hosts are accepted, so user data never leaves
-    the machine; bol_loopback_only=False also accepts any other http(s) host,
+    the machine; bol_is_loopback_only=False also accepts any other http(s) host,
     such as an Ollama container on a private network. HTTP redirects are
     always refused instead of followed. The thinking mode maps
     to the native "think" flag, which is left out when no mode is set, and the
@@ -42,9 +42,9 @@ class SrcOllama(SourceModelProviderBase):
 
     # region Constants
 
-    STR_CHAT_PATH: str = "/api/chat"
-    SET_STR_LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost"})
-    INT_MAX_RESPONSE_BYTES: int = 1_048_576
+    CHAT_PATH: str = "/api/chat"
+    LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost"})
+    MAX_RESPONSE_BYTES: int = 1_048_576
 
     # endregion Constants
 
@@ -59,8 +59,8 @@ class SrcOllama(SourceModelProviderBase):
         return self._str_base_url
 
     @property
-    def loopback_only(self) -> bool:
-        return self._bol_loopback_only
+    def is_loopback_only(self) -> bool:
+        return self._bol_is_loopback_only
 
     # endregion Properties
 
@@ -72,7 +72,7 @@ class SrcOllama(SourceModelProviderBase):
         flt_timeout: float = 10.0,
         int_num_ctx: int | None = None,
         *,
-        bol_loopback_only: bool = True,
+        bol_is_loopback_only: bool = True,
     ) -> None:
         if int_num_ctx is not None and (
             isinstance(int_num_ctx, bool) or int_num_ctx <= 0
@@ -82,7 +82,7 @@ class SrcOllama(SourceModelProviderBase):
         if not isfinite(flt_timeout) or flt_timeout <= 0:
             raise ValueError("Ollama timeout must be a positive finite number.")
         super().__init__(flt_timeout)
-        self._bol_loopback_only: bool = bol_loopback_only
+        self._bol_is_loopback_only: bool = bol_is_loopback_only
         self._str_base_url: str = self._validate_base_url(str_base_url)
         self._opener: OpenerDirector = build_opener(SrcOllama._RejectRedirectHandler)
 
@@ -133,7 +133,9 @@ class SrcOllama(SourceModelProviderBase):
         _splr_url: SplitResult = urlsplit(str_base_url.strip())
         if _splr_url.scheme not in ("http", "https") or not _splr_url.hostname:
             raise ValueError("Ollama base URL must be an http(s) URL with a host.")
-        if self._bol_loopback_only and not self._is_loopback_host(_splr_url.hostname):
+        if self._bol_is_loopback_only and not self._is_loopback_host(
+            _splr_url.hostname
+        ):
             raise ValueError("Ollama base URL must point to a loopback host.")
         if _splr_url.query or _splr_url.fragment:
             raise ValueError("Ollama base URL must not contain a query or fragment.")
@@ -142,7 +144,7 @@ class SrcOllama(SourceModelProviderBase):
     @classmethod
     def _is_loopback_host(cls, str_host: str) -> bool:
         """Return True for localhost or a loopback IP literal."""
-        if str_host.lower() in cls.SET_STR_LOOPBACK_HOSTS:
+        if str_host.lower() in cls.LOOPBACK_HOSTS:
             return True
         try:
             return ip_address(str_host).is_loopback
@@ -152,7 +154,7 @@ class SrcOllama(SourceModelProviderBase):
     def _post_chat(self, str_request: str) -> str:
         """POST the body and return the response text; raise structured errors."""
         _req: Request = Request(
-            f"{self._str_base_url}{self.STR_CHAT_PATH}",
+            f"{self._str_base_url}{self.CHAT_PATH}",
             data=str_request.encode("utf-8"),
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             method="POST",
@@ -164,7 +166,7 @@ class SrcOllama(SourceModelProviderBase):
         except HTTPError as _exc_http:
             _str_body: str | None = None
             try:
-                _str_body = _exc_http.read(self.INT_MAX_RESPONSE_BYTES).decode(
+                _str_body = _exc_http.read(self.MAX_RESPONSE_BYTES).decode(
                     "utf-8", errors="replace"
                 )
             except OSError:
@@ -183,11 +185,11 @@ class SrcOllama(SourceModelProviderBase):
 
     def _read_text(self, resp: HTTPResponse) -> str:
         """Read a bounded UTF-8 response body."""
-        _byt_body: bytes = resp.read(self.INT_MAX_RESPONSE_BYTES + 1)
-        _str_body: str = _byt_body[: self.INT_MAX_RESPONSE_BYTES].decode(
+        _byt_body: bytes = resp.read(self.MAX_RESPONSE_BYTES + 1)
+        _str_body: str = _byt_body[: self.MAX_RESPONSE_BYTES].decode(
             "utf-8", errors="replace"
         )
-        if len(_byt_body) > self.INT_MAX_RESPONSE_BYTES:
+        if len(_byt_body) > self.MAX_RESPONSE_BYTES:
             raise ModelInferenceError.ResponseInvalidError(
                 "response_too_large", _str_body
             )

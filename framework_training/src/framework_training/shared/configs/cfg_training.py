@@ -8,12 +8,12 @@ from enum import Enum
 from framework_training.shared.configs.cfg_data import CfgData
 from framework_training.shared.configs.cfg_model import CfgModel
 from framework_training.shared.configs.cfg_trainer import (
-    STR_HASH_EXCLUDED_METADATA_KEY,
+    HASH_EXCLUDED_METADATA_KEY,
     CfgTrainer,
 )
 
-INT_HASH_FORMAT_VERSION: int = 1
-STR_HASH_FORMAT_VERSION_KEY: str = "hash_format_version"
+HASH_FORMAT_VERSION: int = 1
+HASH_FORMAT_VERSION_KEY: str = "hash_format_version"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -40,12 +40,12 @@ class CfgTraining:
         """Return the SHA-256 of the canonical JSON of the hashed settings.
 
         Keys are sorted, Enum values are stored as their values, tuples as
-        lists, and fields marked with STR_HASH_EXCLUDED_METADATA_KEY are left
-        out. INT_HASH_FORMAT_VERSION is part of the payload, so a change to
+        lists, and fields marked with HASH_EXCLUDED_METADATA_KEY are left
+        out. HASH_FORMAT_VERSION is part of the payload, so a change to
         these rules changes every hash instead of silently matching old ones.
         """
         _dic_payload: dict[str, object] = {
-            STR_HASH_FORMAT_VERSION_KEY: INT_HASH_FORMAT_VERSION,
+            HASH_FORMAT_VERSION_KEY: HASH_FORMAT_VERSION,
             **self._to_hash_dict(self),
         }
         return hashlib.sha256(
@@ -69,7 +69,7 @@ class CfgTraining:
                 getattr(obj_config, _field_config.name)
             )
             for _field_config in fields(obj_config)
-            if not _field_config.metadata.get(STR_HASH_EXCLUDED_METADATA_KEY, False)
+            if not _field_config.metadata.get(HASH_EXCLUDED_METADATA_KEY, False)
         }
 
     @classmethod

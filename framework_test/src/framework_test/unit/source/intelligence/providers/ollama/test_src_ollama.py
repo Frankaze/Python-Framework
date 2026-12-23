@@ -97,7 +97,7 @@ def test_init_rejects_non_loopback_url(str_base_url: str) -> None:
 @pytest.mark.unit
 def test_init_defaults_to_loopback_only() -> None:
     """Keep the loopback-only boundary when the option is not given."""
-    assert SrcOllama(BASE_URL).loopback_only is True
+    assert SrcOllama(BASE_URL).is_loopback_only is True
 
 
 @pytest.mark.unit
@@ -114,9 +114,9 @@ def test_init_accepts_any_host_when_not_loopback_only(
     str_base_url: str, str_expected_url: str
 ) -> None:
     """Accept private, named and public http(s) hosts once loopback is lifted."""
-    _src_ollama: SrcOllama = SrcOllama(str_base_url, bol_loopback_only=False)
+    _src_ollama: SrcOllama = SrcOllama(str_base_url, bol_is_loopback_only=False)
 
-    assert _src_ollama.loopback_only is False
+    assert _src_ollama.is_loopback_only is False
     assert _src_ollama.base_url == str_expected_url
 
 
@@ -136,7 +136,7 @@ def test_init_still_rejects_invalid_url_when_not_loopback_only(
 ) -> None:
     """Keep scheme, host, query and fragment checks without the loopback rule."""
     with pytest.raises(ValueError):
-        SrcOllama(str_base_url, bol_loopback_only=False)
+        SrcOllama(str_base_url, bol_is_loopback_only=False)
 
 
 @pytest.mark.unit
@@ -149,7 +149,9 @@ def test_infer_posts_to_remote_host_when_not_loopback_only(
             {"model": MODEL_NAME, "done": True, "message": {"content": "{}"}}
         ).encode("utf-8")
     )
-    _src_ollama: SrcOllama = SrcOllama("http://ollama:11434", bol_loopback_only=False)
+    _src_ollama: SrcOllama = SrcOllama(
+        "http://ollama:11434", bol_is_loopback_only=False
+    )
     monkeypatch.setattr(_src_ollama, "_opener", _fake_opener)
 
     asyncio.run(_src_ollama.infer(_create_request()))
@@ -290,10 +292,10 @@ def test_infer_keeps_raw_texts_on_success(monkeypatch: pytest.MonkeyPatch) -> No
     assert _sm_response.request_content == _src_ollama.serialize_request(
         _create_request()
     )
-    _request: Request
+    _req: Request
     _flt_timeout: float
-    _request, _flt_timeout = _fake_opener.requests[0]
-    assert _request.full_url == f"{BASE_URL}/api/chat"
+    _req, _flt_timeout = _fake_opener.requests[0]
+    assert _req.full_url == f"{BASE_URL}/api/chat"
     assert _flt_timeout == 3.0
 
 
@@ -362,10 +364,10 @@ def test_infer_keeps_http_status_and_body(monkeypatch: pytest.MonkeyPatch) -> No
 
 @pytest.mark.unit
 def test_infer_rejects_oversized_response(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reject a body larger than INT_MAX_RESPONSE_BYTES."""
+    """Reject a body larger than MAX_RESPONSE_BYTES."""
     _src_ollama: SrcOllama = _create_src(
         monkeypatch,
-        FakeOpener(byt_body=b"x" * (SrcOllama.INT_MAX_RESPONSE_BYTES + 1)),
+        FakeOpener(byt_body=b"x" * (SrcOllama.MAX_RESPONSE_BYTES + 1)),
     )
 
     _exception_info: pytest.ExceptionInfo[ModelInferenceError.ResponseInvalidError]

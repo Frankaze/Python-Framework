@@ -63,7 +63,7 @@ support code tied to one product stays in that product's test project.
 
 | Module | Holds |
 | --- | --- |
-| `support/fakes/repository/fake_unit_of_work.py` | `FakeUow` counts commits and rollbacks; `FakeSession` assigns IDs from 101 and records added entities; `EntityWithId` is the `Protocol` for an entity with a writable integer `id` |
+| `support/fakes/repository/fake_unit_of_work.py` | `FakeUow` counts commits and rollbacks; `FakeSession` assigns IDs from 101 and records added entities; `EntityWithIdProtocol` is the `Protocol` for an entity with a writable integer `id` |
 | `support/fakes/source/fake_url_opener.py` | `FakeOpener` replaces a urllib opener, returns a body or raises an error, and records each request and timeout; `FakeResponse` is its byte body with a status and content type |
 | `support/fakes/job/` | `FakeProviderJobDefinition`, `FakeProviderApiAuth`, `FakeRecorderJobExecution` and `FakeJobService` keep job definitions, credentials, records and results in memory. They import `framework_job`, so a consumer needs that package installed |
 
@@ -108,5 +108,5 @@ the urllib opener is replaced by `FakeOpener`. `framework-source` is in the
 
 | File | Cases |
 | --- | --- |
-| `intelligence/providers/ollama/test_src_ollama.py` | Loopback-only by default (IPv4, IPv6, `localhost`) and rejection of private, public, non-http, query and look-alike hosts; with `bol_loopback_only=False`, private, named and public http(s) hosts are accepted while scheme, host, query and fragment checks remain, and requests go to the configured host; timeout and context size validation; chat body, `format`, `think` and `num_ctx`; raw texts on success, invalid envelopes, transport errors, HTTP status with body and oversized responses |
+| `intelligence/providers/ollama/test_src_ollama.py` | Loopback-only by default (IPv4, IPv6, `localhost`) and rejection of private, public, non-http, query and look-alike hosts; with `bol_is_loopback_only=False`, private, named and public http(s) hosts are accepted while scheme, host, query and fragment checks remain, and requests go to the configured host; timeout and context size validation; chat body, `format`, `think` and `num_ctx`; raw texts on success, invalid envelopes, transport errors, HTTP status with body and oversized responses |
 | `intelligence/providers/openai_compatible/test_src_openai_compatible.py` | Loopback default, allowed hosts, https requirement and the insecure-http opt-in; rejected credentials, queries and fragments; strict `json_schema`, `chat_template_kwargs` and API key never serialized; bearer header only when a key is set and kept out of errors; token counts, missing usage, invalid envelopes, transport errors and redirect refusal |

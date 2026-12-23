@@ -17,8 +17,8 @@ from framework_training.shared.datasets.samples.smpl_prompt_completion import (
     SmplPromptCompletion,
 )
 
-STR_ASSISTANT_ROLE: str = "assistant"
-STR_EXPECTED_MESSAGES_FORMAT: str = "one or more prompt messages, then one assistant"
+ASSISTANT_ROLE: str = "assistant"
+EXPECTED_MESSAGES_FORMAT: str = "one or more prompt messages, then one assistant"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -46,14 +46,11 @@ class SmplLanguageModeling(SampleBase):
         messages, including any earlier assistant turns, stay in the prompt and
         are not trained on. kind, group and a copy of meta are kept.
         """
-        if (
-            len(self.messages) < 2
-            or self.messages[-1].get("role") != STR_ASSISTANT_ROLE
-        ):
+        if len(self.messages) < 2 or self.messages[-1].get("role") != ASSISTANT_ROLE:
             raise ValueValidationFormatError(
                 obj_field=signature(SmplLanguageModeling).parameters["messages"],
                 obj_actual=self.messages,
-                obj_expected_format=STR_EXPECTED_MESSAGES_FORMAT,
+                obj_expected_format=EXPECTED_MESSAGES_FORMAT,
             )
         return SmplPromptCompletion(
             kind=self.kind,

@@ -11,7 +11,7 @@ from framework_training.shared.datasets.samples.sample_base import (
 )
 from framework_training.synthesis.synthesizer_base import SynthesizerBase
 
-STR_SYNTHESIZE_SOURCE_PREFIX: str = "synthesize:"
+SYNTHESIZE_SOURCE_PREFIX: str = "synthesize:"
 
 _logger: logging.Logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def run_synthesize_command(
         _mfst_dataset: MfstDataset = write_dataset(
             _namespace_arguments.out,
             _lst_smpl_synthesized,
-            STR_SYNTHESIZE_SOURCE_PREFIX
+            SYNTHESIZE_SOURCE_PREFIX
             + ",".join(
                 type(_syn_current).__name__ for _syn_current in _seq_syn_sources
             ),

@@ -214,9 +214,9 @@ def test_start_records_scheduled_execution(
     fake_recorder: FakeRecorderJobExecution, lst_schedulers: list[JobScheduler]
 ) -> None:
     """Give a triggered job its planned UTC time instead of the start time."""
-    _job_service: FakeJobService = FakeJobService(True)
+    _fake_job_service: FakeJobService = FakeJobService(True)
     _scheduler: JobScheduler = _create_scheduler(
-        fake_recorder, _job_service, _create_definition()
+        fake_recorder, _fake_job_service, _create_definition()
     )
     lst_schedulers.append(_scheduler)
     _scheduler.start()
@@ -225,13 +225,13 @@ def test_start_records_scheduled_execution(
     _scheduler._scheduler.modify_job(JOB_KEY, next_run_time=_dt_schedule_at)
 
     assert fake_recorder.finished.wait(5)
-    _execution: FakeJobExecution = fake_recorder.executions[101]
-    assert _execution.trigger_type is EnumJobTriggerType.SCHEDULED
-    assert _execution.schedule_at == _dt_schedule_at
-    assert _execution.schedule_at.tzinfo is UTC
-    assert _execution.start_at > _dt_schedule_at
-    assert _execution.result.status is EnumJobExecutionStatus.SUCCEEDED
-    assert _job_service.contexts[0].schedule_at == _dt_schedule_at
+    _fake_execution: FakeJobExecution = fake_recorder.executions[101]
+    assert _fake_execution.trigger_type is EnumJobTriggerType.SCHEDULED
+    assert _fake_execution.schedule_at == _dt_schedule_at
+    assert _fake_execution.schedule_at.tzinfo is UTC
+    assert _fake_execution.start_at > _dt_schedule_at
+    assert _fake_execution.result.status is EnumJobExecutionStatus.SUCCEEDED
+    assert _fake_job_service.contexts[0].schedule_at == _dt_schedule_at
 
 
 @pytest.mark.unit
@@ -259,9 +259,10 @@ def test_start_passes_each_run_its_own_schedule_time(
         assert fake_recorder.finished.wait(5)
         _wait_until_idle(_scheduler)
 
-    _execution: FakeJobExecution
+    _fake_execution: FakeJobExecution
     assert [
-        _execution.schedule_at for _execution in fake_recorder.executions.values()
+        _fake_execution.schedule_at
+        for _fake_execution in fake_recorder.executions.values()
     ] == _lst_dt_schedule_at
     assert _job.args == _tpl_args
     _executor_stock: ThreadPoolExecutor = ThreadPoolExecutor(1)
@@ -302,9 +303,11 @@ def test_run_now_records_manual_execution(
     fake_recorder: FakeRecorderJobExecution, bol_is_enabled: bool
 ) -> None:
     """Run in the calling thread without starting the scheduler."""
-    _job_service: FakeJobService = FakeJobService({"n": 1}, str_summary="done")
+    _fake_job_service: FakeJobService = FakeJobService({"n": 1}, str_summary="done")
     _scheduler: JobScheduler = _create_scheduler(
-        fake_recorder, _job_service, _create_definition(bol_is_enabled=bol_is_enabled)
+        fake_recorder,
+        _fake_job_service,
+        _create_definition(bol_is_enabled=bol_is_enabled),
     )
 
     _vmjb_result: VmjbExecutionResult = _scheduler.run_now(JOB_KEY)
@@ -314,12 +317,12 @@ def test_run_now_records_manual_execution(
         response='{"n": 1}',
         result_summary="done",
     )
-    _execution: FakeJobExecution = fake_recorder.executions[101]
-    assert _execution.result == _vmjb_result
-    assert _execution.trigger_type is EnumJobTriggerType.MANUAL
-    assert _execution.schedule_at is None
-    assert _execution.finish_at >= _execution.start_at
-    assert _job_service.contexts[0].execution_id == 101
+    _fake_execution: FakeJobExecution = fake_recorder.executions[101]
+    assert _fake_execution.result == _vmjb_result
+    assert _fake_execution.trigger_type is EnumJobTriggerType.MANUAL
+    assert _fake_execution.schedule_at is None
+    assert _fake_execution.finish_at >= _fake_execution.start_at
+    assert _fake_job_service.contexts[0].execution_id == 101
     assert not _scheduler.is_running
     assert fake_recorder.interrupt_at == []
 
@@ -377,11 +380,11 @@ def test_run_now_omits_message_when_masking_fails(
     def _raise(str_text: str) -> str:
         raise KeyError(str_text)
 
-    _job_service: FakeJobService = FakeJobService(FakeJobService.SECRET)
-    monkeypatch.setattr(_job_service, "mask_sensitive_text", _raise)
+    _fake_job_service: FakeJobService = FakeJobService(FakeJobService.SECRET)
+    monkeypatch.setattr(_fake_job_service, "mask_sensitive_text", _raise)
 
     _vmjb_result: VmjbExecutionResult = _create_scheduler(
-        fake_recorder, _job_service, _create_definition()
+        fake_recorder, _fake_job_service, _create_definition()
     ).run_now(JOB_KEY)
 
     assert _vmjb_result == VmjbExecutionResult(
@@ -435,8 +438,8 @@ def test_run_now_gives_api_job_url_and_fresh_headers(
     _scheduler.run_now(JOB_KEY)
 
     assert [
-        (_request.full_url, _request.get_header("Authorization"))
-        for _request, _ in _fake_opener.requests
+        (_req.full_url, _req.get_header("Authorization"))
+        for _req, _ in _fake_opener.requests
     ] == [(API_URL, "Bearer token-1"), (API_URL, "Bearer token-2")]
     assert fake_recorder.executions[102].result.response == "ok"
 

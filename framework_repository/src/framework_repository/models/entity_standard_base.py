@@ -63,7 +63,7 @@ class EntityStandardBase(EntityBase):
 @event.listens_for(Session, "before_flush")
 def _stamp_audit_fields(
     sqls_session: Session,
-    uow_transaction: UOWTransaction,
+    uowtxn_flush: UOWTransaction,
     obj_instances: object,
 ) -> None:
     """Stamp ORM writes and preserve update times assigned by the service."""

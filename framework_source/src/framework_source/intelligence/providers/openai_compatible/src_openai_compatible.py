@@ -43,10 +43,10 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
 
     # region Constants
 
-    STR_CHAT_PATH: str = "/v1/chat/completions"
-    STR_SCHEMA_NAME: str = "structured_output"
-    SET_STR_LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost"})
-    INT_MAX_RESPONSE_BYTES: int = 1_048_576
+    CHAT_PATH: str = "/v1/chat/completions"
+    SCHEMA_NAME: str = "structured_output"
+    LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost"})
+    MAX_RESPONSE_BYTES: int = 1_048_576
 
     # endregion Constants
 
@@ -113,7 +113,7 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
             _dic_body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {
-                    "name": self.STR_SCHEMA_NAME,
+                    "name": self.SCHEMA_NAME,
                     "strict": True,
                     "schema": sm_request.response_schema,
                 },
@@ -178,7 +178,7 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
     @classmethod
     def _is_loopback_host(cls, str_host: str) -> bool:
         """Return True for localhost or a loopback IP literal."""
-        if str_host.lower() in cls.SET_STR_LOOPBACK_HOSTS:
+        if str_host.lower() in cls.LOOPBACK_HOSTS:
             return True
         try:
             return ip_address(str_host).is_loopback
@@ -194,7 +194,7 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
         if self._str_api_key is not None:
             _dic_headers["Authorization"] = f"Bearer {self._str_api_key}"
         _req: Request = Request(
-            f"{self._str_base_url}{self.STR_CHAT_PATH}",
+            f"{self._str_base_url}{self.CHAT_PATH}",
             data=str_request.encode("utf-8"),
             headers=_dic_headers,
             method="POST",
@@ -206,7 +206,7 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
         except HTTPError as _exc_http:
             _str_body: str | None = None
             try:
-                _str_body = _exc_http.read(self.INT_MAX_RESPONSE_BYTES).decode(
+                _str_body = _exc_http.read(self.MAX_RESPONSE_BYTES).decode(
                     "utf-8", errors="replace"
                 )
             except OSError:
@@ -225,11 +225,11 @@ class SrcOpenAiCompatible(SourceModelProviderBase):
 
     def _read_text(self, resp: HTTPResponse) -> str:
         """Read a bounded UTF-8 response body."""
-        _byt_body: bytes = resp.read(self.INT_MAX_RESPONSE_BYTES + 1)
-        _str_body: str = _byt_body[: self.INT_MAX_RESPONSE_BYTES].decode(
+        _byt_body: bytes = resp.read(self.MAX_RESPONSE_BYTES + 1)
+        _str_body: str = _byt_body[: self.MAX_RESPONSE_BYTES].decode(
             "utf-8", errors="replace"
         )
-        if len(_byt_body) > self.INT_MAX_RESPONSE_BYTES:
+        if len(_byt_body) > self.MAX_RESPONSE_BYTES:
             raise ModelInferenceError.ResponseInvalidError(
                 "response_too_large", _str_body
             )

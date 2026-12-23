@@ -43,7 +43,7 @@ from framework_source.intelligence.providers.openai_compatible.src_openai_compat
 
 主機規則：
 
-- `SrcOllama(str_base_url, flt_timeout=10.0, int_num_ctx=None, *, bol_loopback_only=True)` 預設只接受 `localhost` 與 loopback IP，資料不離開本機。傳入 `bol_loopback_only=False` 時接受任何 http(s) 主機（例如私有網路上的 Ollama 容器），scheme、主機、query 與 fragment 檢查仍然有效；唯讀屬性 `loopback_only` 回報目前設定。
+- `SrcOllama(str_base_url, flt_timeout=10.0, int_num_ctx=None, *, bol_is_loopback_only=True)` 預設只接受 `localhost` 與 loopback IP，資料不離開本機。傳入 `bol_is_loopback_only=False` 時接受任何 http(s) 主機（例如私有網路上的 Ollama 容器），scheme、主機、query 與 fragment 檢查仍然有效；唯讀屬性 `is_loopback_only` 回報目前設定。
 - `SrcOpenAiCompatible` 未設定 `set_str_allowed_hosts` 時只接受 loopback；設定後只接受清單內主機。非 loopback 主機須使用 https，除非 `bol_allow_insecure_http=True`。含使用者帳密的 URL 會被拒絕，`str_api_key` 只放在 `Authorization` 標頭。
 
 Prompt、模型選擇、請求日誌與產品設定仍由應用程式維護。

@@ -157,7 +157,7 @@ seq_smpl_source, int_seed, flt_validation_ratio, dic_mix_ratio=None)` builds it:
 Splitting and mixing use separate random generators derived from `int_seed`,
 so changing mix ratios never changes which groups are held out. Samples keep
 their original order and their `meta`; the training modules remove `meta`
-before data reaches the trainer. `DIC_TYP_SAMPLE_BY_DATA_TYPE` maps each
+before data reaches the trainer. `SAMPLE_TYPE_BY_DATA_TYPE` maps each
 supported data type to the sample class that reads it.
 Arguments come from the caller (for example the train command after reading
 the training configuration); `DatasetPrepared` does not read the

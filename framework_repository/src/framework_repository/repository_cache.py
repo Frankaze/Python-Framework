@@ -35,7 +35,7 @@ return false
 _STR_INVALIDATE: str = "return redis.call('SET', KEYS[1], ARGV[1])"
 
 
-class RedisScriptClient(Protocol):
+class RedisScriptClientProtocol(Protocol):
     """Run synchronous Redis scripts with bytes or decoded string replies."""
 
     # region Public Methods
@@ -54,11 +54,11 @@ class RepositoryCache(LoggerMixin):
 
     def __init__(
         self,
-        client: RedisScriptClient,
+        client: RedisScriptClientProtocol,
         str_project: str,
         dic_entity_resources: Mapping[type, tuple[str, ...]],
     ) -> None:
-        self._client: RedisScriptClient = client
+        self._client: RedisScriptClientProtocol = client
         self._str_project: str = str_project
         self._dic_entity_resources: dict[type, tuple[str, ...]] = dict(
             dic_entity_resources
@@ -153,12 +153,12 @@ class RepositoryCache(LoggerMixin):
     # endregion Internal Methods
 
 
-class _CachedRepository(Protocol):
+class _CachedRepositoryProtocol(Protocol):
     @property
     def _sqls(self) -> Session: ...
 
 
-def cached[TRepository: _CachedRepository, **P, TResult](
+def cached[TRepository: _CachedRepositoryProtocol, **P, TResult](
     str_resource: str, *, int_ttl_seconds: int
 ) -> Callable[
     [Callable[Concatenate[TRepository, P], TResult]],

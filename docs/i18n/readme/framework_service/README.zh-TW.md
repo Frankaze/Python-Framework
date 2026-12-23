@@ -38,7 +38,7 @@ Query 可繼承 `DmAssignedBase`，支援運算的 Update 繼承 `DmUpdateBase`�
 
 `ServiceBase.MapperBase[TQuery]` 定義抽象類別方法 `to_conditions()`。`_get_query_conditions()` 在建立 Session 或執行 SQL 前拒絕缺少、未指派或映射結果為空的 Query。明確的 `None` 對應 `IS NULL`，省略欄位不產生條件。
 
-`ServiceBase.UpdateMapperBase[TUpdate]` 定義 `to_update_values()`，由應用程式驗證並回傳 ORM 屬性與轉換後值的字典。可轉換 Enum、對應不同欄位名稱，並依可空性處理明確的 SQL NULL。`_get_update_values()` 拒絕缺少、未指派或結果為空的 Update。
+`ServiceBase.MapperUpdateBase[TUpdate]` 定義 `to_update_values()`，由應用程式驗證並回傳 ORM 屬性與轉換後值的字典。可轉換 Enum、對應不同欄位名稱，並依可空性處理明確的 SQL NULL。`_get_update_values()` 拒絕缺少、未指派或結果為空的 Update。
 
 `_apply_update(entity, update, mapper)` 驗證所有值，回傳是否安排變更。`DmUpdateBase` 透過 UoW 的 Session 委派給 `RepositoryBase.apply_update()`，舊的 `DmAssignedBase` Update 維持只指派。應用程式負責使用受追蹤的實體、檢查業務規則、在有更動時更新稽核欄位，以及決定 flush 和 commit。
 

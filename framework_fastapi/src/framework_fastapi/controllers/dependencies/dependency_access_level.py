@@ -83,7 +83,7 @@ class AccessLevelGuard:
 
     # region Constants
 
-    STR_SCHEME_NAME: str = "Bearer"
+    SCHEME_NAME: str = "Bearer"
 
     # endregion Constants
 
@@ -99,7 +99,7 @@ class AccessLevelGuard:
         # auto_error=False lets the guard answer missing credentials in its
         # own error format instead of HTTPBearer's.
         self._sec_bearer: HTTPBearer = HTTPBearer(
-            scheme_name=self.STR_SCHEME_NAME,
+            scheme_name=self.SCHEME_NAME,
             description="Paste the token or API key without the Bearer prefix.",
             auto_error=False,
         )
@@ -159,8 +159,8 @@ class AccessLevelGuard:
         """Build the request-time check for one minimum level."""
         if enm_access_level is EnumAccessLevel.GUEST:
 
-            def _check_guest(request: Request) -> Caller:
-                return self._fnc_resolve_caller(self._read_bearer(request))
+            def _check_guest(req: Request) -> Caller:
+                return self._fnc_resolve_caller(self._read_bearer(req))
 
             return _check_guest
 
@@ -187,9 +187,9 @@ class AccessLevelGuard:
         return _check_access_level
 
     @staticmethod
-    def _read_bearer(request: Request) -> str | None:
+    def _read_bearer(req: Request) -> str | None:
         """Return the Bearer credential of a request, or None without one."""
-        _str_scheme, _, _str_credential = request.headers.get(
+        _str_scheme, _, _str_credential = req.headers.get(
             "Authorization", ""
         ).partition(" ")
         if _str_scheme.lower() != "bearer" or not _str_credential.strip():

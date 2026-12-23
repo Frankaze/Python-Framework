@@ -6,8 +6,8 @@ from datetime import datetime
 
 from framework_training.shared.manifests.manifest_base import ManifestBase
 
-INT_FORMAT_VERSION: int = 1
-STR_CONTENT_SEPARATOR: str = "\x00"
+SPLIT_MANIFEST_FORMAT_VERSION: int = 1
+SPLIT_CONTENT_SEPARATOR: str = "\x00"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -25,7 +25,7 @@ class MfstSplit(ManifestBase):
 
     # region Attributes
 
-    format_version: int = INT_FORMAT_VERSION
+    format_version: int = SPLIT_MANIFEST_FORMAT_VERSION
     split_revision: str
     data_revision: str
     seed: int
@@ -44,7 +44,7 @@ class MfstSplit(ManifestBase):
     def compute_revision(str_train_content: str, str_validation_content: str) -> str:
         """Return the SHA-256 of train and validation content joined by NUL."""
         return hashlib.sha256(
-            f"{str_train_content}{STR_CONTENT_SEPARATOR}{str_validation_content}".encode()
+            f"{str_train_content}{SPLIT_CONTENT_SEPARATOR}{str_validation_content}".encode()
         ).hexdigest()
 
     # endregion Public Methods

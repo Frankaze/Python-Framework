@@ -93,14 +93,14 @@ def _create_response(
     str_status: str, str_header: str, byt_body: bytes, str_method: str = "POST"
 ) -> HTTPResponse:
     """Parse a raw response with http.client, keeping its real read behavior."""
-    _response: HTTPResponse = HTTPResponse(
+    _resp: HTTPResponse = HTTPResponse(
         _FakeSocket(
             f"HTTP/1.1 {str_status}\r\n{str_header}\r\n\r\n".encode() + byt_body
         ),
         method=str_method,
     )
-    _response.begin()
-    return _response
+    _resp.begin()
+    return _resp
 
 
 def _execute(
@@ -154,13 +154,13 @@ def test_execute_succeeds_on_2xx(
         response='{"n":1}',
         result_summary=f"HTTP {int_status}",
     )
-    _request: Request
+    _req: Request
     _flt_timeout: float
-    _request, _flt_timeout = _fake_opener.requests[0]
-    assert _request.full_url == API_URL
-    assert _request.get_method() == "POST"
-    assert _request.data is None
-    assert _request.get_header("Authorization") == "Bearer t"
+    _req, _flt_timeout = _fake_opener.requests[0]
+    assert _req.full_url == API_URL
+    assert _req.get_method() == "POST"
+    assert _req.data is None
+    assert _req.get_header("Authorization") == "Bearer t"
     assert _flt_timeout == 5.0
 
 
@@ -173,11 +173,11 @@ def test_execute_applies_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch, _fake_opener, _JobCustom(), f"{API_URL}?batch=1"
     )
 
-    _request: Request = _fake_opener.requests[0][0]
-    assert _request.full_url == f"{API_URL}?batch=1&market=A%26B"
-    assert _request.get_method() == "PUT"
-    assert json.loads(_request.data) == {"key": "crawl"}
-    assert _request.get_header("Content-type") == "application/json"
+    _req: Request = _fake_opener.requests[0][0]
+    assert _req.full_url == f"{API_URL}?batch=1&market=A%26B"
+    assert _req.get_method() == "PUT"
+    assert json.loads(_req.data) == {"key": "crawl"}
+    assert _req.get_header("Content-type") == "application/json"
     assert _vmjb_result.status is EnumJobExecutionStatus.FAILED
     assert _vmjb_result.result_summary == "accepted only: 202"
 
@@ -252,8 +252,8 @@ def test_execute_fails_on_incomplete_response(
 ) -> None:
     """Fail a 200 whose connection ended before the declared body arrived."""
     _fake_opener: FakeOpener = FakeOpener()
-    _response: HTTPResponse = _create_response("200 OK", str_header, byt_body)
-    monkeypatch.setattr(_fake_opener, "open", lambda *_, **__: _response)
+    _resp: HTTPResponse = _create_response("200 OK", str_header, byt_body)
+    monkeypatch.setattr(_fake_opener, "open", lambda *_, **__: _resp)
 
     _vmjb_result: VmjbExecutionResult = _execute(monkeypatch, _fake_opener)
 
@@ -300,10 +300,8 @@ def test_execute_accepts_complete_response(
 ) -> None:
     """Do not mistake a bodiless, unsized or truncated response for a short one."""
     _fake_opener: FakeOpener = FakeOpener()
-    _response: HTTPResponse = _create_response(
-        str_status, str_header, byt_body, str_method
-    )
-    monkeypatch.setattr(_fake_opener, "open", lambda *_, **__: _response)
+    _resp: HTTPResponse = _create_response(str_status, str_header, byt_body, str_method)
+    monkeypatch.setattr(_fake_opener, "open", lambda *_, **__: _resp)
 
     _vmjb_result: VmjbExecutionResult = _execute(monkeypatch, _fake_opener)
 
@@ -314,10 +312,10 @@ def test_execute_accepts_complete_response(
 @pytest.mark.unit
 def test_execute_drops_incomplete_error_body(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep the HTTP status but not an error body that was cut off."""
-    _response: HTTPResponse = _create_response(
+    _resp: HTTPResponse = _create_response(
         "500 Internal Server Error", "Content-Length: 10", b"abc"
     )
-    _exc_http: HTTPError = HTTPError(API_URL, 500, "err", _response.headers, _response)
+    _exc_http: HTTPError = HTTPError(API_URL, 500, "err", _resp.headers, _resp)
 
     _vmjb_result: VmjbExecutionResult = _execute(
         monkeypatch, FakeOpener(exc_error=_exc_http)

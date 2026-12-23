@@ -48,7 +48,7 @@ from framework_utility.token.token_generator import TokenGenerator
 
 `ImageConverter(int_size=256, int_quality=85)` 使用 Pillow 讀取上傳圖片。匯入模組會註冊僅支援解碼的 pi-heif，可開啟 Apple 裝置的 HEIC／HEIF 照片。原生函式庫採寬鬆授權，大小與品質可依實例設定。
 
-- `read_info(byt_image)` 完整解碼後回傳 Pillow 格式與依 EXIF 方向校正後的寬高。格式常數包括 `STR_FORMAT_JPEG`、`STR_FORMAT_PNG`、`STR_FORMAT_HEIF`。
+- `read_info(byt_image)` 完整解碼後回傳 Pillow 格式與依 EXIF 方向校正後的寬高。格式常數包括 `FORMAT_JPEG`、`FORMAT_PNG`、`FORMAT_HEIF`。
 - `to_square_jpeg(byt_image)` 校正方向、置中裁成正方形，以 Lanczos 調整大小，將透明區域填白，輸出 JPEG。保留色彩描述檔，移除 GPS 等 EXIF 資料。
 
 無法解碼時會拋出 `PIL.UnidentifiedImageError`，像素超出 Pillow 安全限制時拋出 `PIL.Image.DecompressionBombError`。上傳允許的格式和檔案大小由應用程式決定。

@@ -11,16 +11,16 @@ from framework_common.errors.standalones.validation.value_validation_error impor
     ValueValidationCharacterSetError,
     ValueValidationLengthError,
 )
-from framework_training.shared.configs.cfg_machine import STR_BASE_MODEL_SEPARATOR
+from framework_training.shared.configs.cfg_machine import BASE_MODEL_SEPARATOR
 
-STR_NAME_CHARACTER_SET: str = "abcdefghijklmnopqrstuvwxyz0123456789-"
-STR_BASE_MODEL_CHARACTER_SET: str = STR_NAME_CHARACTER_SET + "."
-INT_NAME_MINIMUM_LENGTH: int = 1
-INT_NAME_MAXIMUM_LENGTH: int = 40
-STR_NAME_LENGTH_UNIT: str = "characters"
-STR_RUN_ID_TIME_FORMAT: str = "%Y%m%d-%H%M"
-STR_INPUT_HASH_SEPARATOR: str = "\x00"
-INT_RUN_ID_HASH_LENGTH: int = 8
+RUN_ID_SEGMENT_CHARACTER_SET: str = "abcdefghijklmnopqrstuvwxyz0123456789-"
+RUN_ID_BASE_MODEL_CHARACTER_SET: str = RUN_ID_SEGMENT_CHARACTER_SET + "."
+RUN_ID_SEGMENT_MINIMUM_LENGTH: int = 1
+RUN_ID_SEGMENT_MAXIMUM_LENGTH: int = 40
+RUN_ID_SEGMENT_LENGTH_UNIT: str = "characters"
+RUN_ID_TIME_FORMAT: str = "%Y%m%d-%H%M"
+INPUT_HASH_SEPARATOR: str = "\x00"
+RUN_ID_HASH_LENGTH: int = 8
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -43,11 +43,11 @@ class DirRun:
 
     # region Constants
 
-    STR_TRAIN_DIRECTORY_NAME: ClassVar[str] = "train"
-    STR_CONFIG_FILE_NAME: ClassVar[str] = "config.toml"
-    STR_SPLIT_MANIFEST_FILE_NAME: ClassVar[str] = "split.json"
-    STR_TRAIN_FILE_NAME: ClassVar[str] = "train.jsonl"
-    STR_VALIDATION_FILE_NAME: ClassVar[str] = "validation.jsonl"
+    TRAIN_DIRECTORY_NAME: ClassVar[str] = "train"
+    CONFIG_FILE_NAME: ClassVar[str] = "config.toml"
+    SPLIT_MANIFEST_FILE_NAME: ClassVar[str] = "split.json"
+    TRAIN_FILE_NAME: ClassVar[str] = "train.jsonl"
+    VALIDATION_FILE_NAME: ClassVar[str] = "validation.jsonl"
 
     # endregion Constants
 
@@ -62,23 +62,23 @@ class DirRun:
 
     @property
     def train_directory(self) -> str:
-        return str(Path(self.directory, self.STR_TRAIN_DIRECTORY_NAME))
+        return str(Path(self.directory, self.TRAIN_DIRECTORY_NAME))
 
     @property
     def config_file_path(self) -> str:
-        return self._join_train(self.STR_CONFIG_FILE_NAME)
+        return self._join_train(self.CONFIG_FILE_NAME)
 
     @property
     def split_manifest_file_path(self) -> str:
-        return self._join_train(self.STR_SPLIT_MANIFEST_FILE_NAME)
+        return self._join_train(self.SPLIT_MANIFEST_FILE_NAME)
 
     @property
     def train_file_path(self) -> str:
-        return self._join_train(self.STR_TRAIN_FILE_NAME)
+        return self._join_train(self.TRAIN_FILE_NAME)
 
     @property
     def validation_file_path(self) -> str:
-        return self._join_train(self.STR_VALIDATION_FILE_NAME)
+        return self._join_train(self.VALIDATION_FILE_NAME)
 
     # endregion Properties
 
@@ -103,21 +103,21 @@ class DirRun:
         MfstDataset. Raises FileExistsError when the run already exists,
         so an earlier run is never overwritten.
         """
-        _str_base_model_name: str = str_base_model.rsplit(STR_BASE_MODEL_SEPARATOR, 1)[
+        _str_base_model_name: str = str_base_model.rsplit(BASE_MODEL_SEPARATOR, 1)[
             -1
         ].lower()
         cls._validate_name(
-            "str_base_model", _str_base_model_name, STR_BASE_MODEL_CHARACTER_SET
+            "str_base_model", _str_base_model_name, RUN_ID_BASE_MODEL_CHARACTER_SET
         )
-        cls._validate_name("str_project", str_project, STR_NAME_CHARACTER_SET)
+        cls._validate_name("str_project", str_project, RUN_ID_SEGMENT_CHARACTER_SET)
         cls.validate_scope(str_scope)
 
         _str_input_hash: str = cls.compute_input_hash(
             str_config_hash, str_data_revision
-        )[:INT_RUN_ID_HASH_LENGTH]
+        )[:RUN_ID_HASH_LENGTH]
         _str_run_id: str = "-".join(
             (
-                f"{datetime.now().astimezone():{STR_RUN_ID_TIME_FORMAT}}",
+                f"{datetime.now().astimezone():{RUN_ID_TIME_FORMAT}}",
                 _str_base_model_name,
                 str_project,
                 str_scope,
@@ -144,17 +144,17 @@ class DirRun:
         The train command uses the scope as a dataset directory name, so a
         name such as ../other is rejected before it reaches the file system.
         """
-        cls._validate_name("str_scope", str_scope, STR_NAME_CHARACTER_SET)
+        cls._validate_name("str_scope", str_scope, RUN_ID_SEGMENT_CHARACTER_SET)
 
     @staticmethod
     def compute_input_hash(str_config_hash: str, str_data_revision: str) -> str:
         """Return the SHA-256 identifying the settings and data a run trains on.
 
         It changes when either the training config or the dataset content
-        changes; run_id keeps its first INT_RUN_ID_HASH_LENGTH characters.
+        changes; run_id keeps its first RUN_ID_HASH_LENGTH characters.
         """
         return hashlib.sha256(
-            f"{str_config_hash}{STR_INPUT_HASH_SEPARATOR}{str_data_revision}".encode()
+            f"{str_config_hash}{INPUT_HASH_SEPARATOR}{str_data_revision}".encode()
         ).hexdigest()
 
     # endregion Public Methods
@@ -169,14 +169,18 @@ class DirRun:
         str_parameter_name: str, str_name: str, str_character_set: str
     ) -> None:
         """Allow 1 to 40 characters from str_character_set."""
-        if not INT_NAME_MINIMUM_LENGTH <= len(str_name) <= INT_NAME_MAXIMUM_LENGTH:
+        if (
+            not RUN_ID_SEGMENT_MINIMUM_LENGTH
+            <= len(str_name)
+            <= RUN_ID_SEGMENT_MAXIMUM_LENGTH
+        ):
             raise ValueValidationLengthError(
                 signature(DirRun.create).parameters[str_parameter_name],
                 str_name,
-                INT_NAME_MINIMUM_LENGTH,
-                INT_NAME_MAXIMUM_LENGTH,
+                RUN_ID_SEGMENT_MINIMUM_LENGTH,
+                RUN_ID_SEGMENT_MAXIMUM_LENGTH,
                 len(str_name),
-                STR_NAME_LENGTH_UNIT,
+                RUN_ID_SEGMENT_LENGTH_UNIT,
             )
         if any(_str_char not in str_character_set for _str_char in str_name):
             raise ValueValidationCharacterSetError(

@@ -26,9 +26,9 @@ class ImageConverter:
     # region Constants
 
     # Pillow format names reported by read_info().
-    STR_FORMAT_JPEG: str = "JPEG"
-    STR_FORMAT_PNG: str = "PNG"
-    STR_FORMAT_HEIF: str = "HEIF"
+    FORMAT_JPEG: str = "JPEG"
+    FORMAT_PNG: str = "PNG"
+    FORMAT_HEIF: str = "HEIF"
 
     # endregion Constants
 
@@ -76,7 +76,7 @@ class ImageConverter:
             _bio_output: BytesIO = BytesIO()
             _img_square.save(
                 _bio_output,
-                format=self.STR_FORMAT_JPEG,
+                format=self.FORMAT_JPEG,
                 quality=self._int_quality,
                 optimize=True,
                 icc_profile=_byt_icc_profile,

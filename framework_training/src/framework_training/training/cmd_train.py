@@ -29,7 +29,7 @@ from framework_training.shared.models.function_base_model import (
 )
 from framework_training.shared.runs.dir_run import DirRun
 from framework_training.training.dataset_prepared import (
-    DIC_TYP_SAMPLE_BY_DATA_TYPE,
+    SAMPLE_TYPE_BY_DATA_TYPE,
     DatasetPrepared,
 )
 
@@ -119,15 +119,15 @@ def _prepare_dataset(
 ) -> DatasetPrepared:
     """Read the dataset with the sample class of its data type and split it."""
     _mfst_dataset: MfstDataset = read_dataset_manifest(str_dataset_directory)
-    if _mfst_dataset.data_type not in DIC_TYP_SAMPLE_BY_DATA_TYPE:
+    if _mfst_dataset.data_type not in SAMPLE_TYPE_BY_DATA_TYPE:
         raise ValueValidationNotAllowedError(
             obj_field=signature(_prepare_dataset).parameters["str_dataset_directory"],
             obj_actual=_mfst_dataset.data_type,
-            tpl_allowed_values=tuple(DIC_TYP_SAMPLE_BY_DATA_TYPE),
+            tpl_allowed_values=tuple(SAMPLE_TYPE_BY_DATA_TYPE),
         )
     _lst_smpl_source: list[SampleBase]
     _mfst_dataset, _lst_smpl_source = read_dataset(
-        str_dataset_directory, DIC_TYP_SAMPLE_BY_DATA_TYPE[_mfst_dataset.data_type]
+        str_dataset_directory, SAMPLE_TYPE_BY_DATA_TYPE[_mfst_dataset.data_type]
     )
     return DatasetPrepared.from_dataset(
         _mfst_dataset,

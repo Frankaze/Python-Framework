@@ -26,7 +26,7 @@ from framework_training.shared.configs.cfg_model import CfgModel
 from framework_training.shared.configs.cfg_trainer import CfgTrainer
 from framework_training.shared.configs.cfg_training import CfgTraining
 
-TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED: tuple[EnumTrainingQuantization, ...] = (
+DOUBLE_QUANTIZATION_SUPPORTED_TYPES: tuple[EnumTrainingQuantization, ...] = (
     EnumTrainingQuantization.NF4,
     EnumTrainingQuantization.FP4,
 )
@@ -182,7 +182,7 @@ def _validate_model_config(cfg_model: CfgModel) -> None:
     _ensure_not_empty(cfg_model, "base_model_revision")
     if (
         cfg_model.double_quantization
-        and cfg_model.quantization not in TPL_ENM_DOUBLE_QUANTIZATION_SUPPORTED
+        and cfg_model.quantization not in DOUBLE_QUANTIZATION_SUPPORTED_TYPES
     ):
         raise ValueValidationNotAllowedError(
             _field_of(CfgModel, "double_quantization"), True, (False,)

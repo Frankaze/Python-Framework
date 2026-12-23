@@ -52,11 +52,11 @@ keeping the raw response text when one arrived.
 
 Host rules:
 
-- `SrcOllama(str_base_url, flt_timeout=10.0, int_num_ctx=None, *, bol_loopback_only=True)`
+- `SrcOllama(str_base_url, flt_timeout=10.0, int_num_ctx=None, *, bol_is_loopback_only=True)`
   accepts only `localhost` and loopback IP literals by default, so data never
-  leaves the machine. Pass `bol_loopback_only=False` to accept any http(s) host,
+  leaves the machine. Pass `bol_is_loopback_only=False` to accept any http(s) host,
   such as an Ollama container on a private network; the scheme, host, query and
-  fragment checks still apply. The read-only `loopback_only` property reports
+  fragment checks still apply. The read-only `is_loopback_only` property reports
   the setting.
 - `SrcOpenAiCompatible` accepts only loopback hosts without
   `set_str_allowed_hosts`; with it, only the listed hosts. Non-loopback hosts

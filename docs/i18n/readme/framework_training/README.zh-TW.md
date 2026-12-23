@@ -80,7 +80,7 @@ framework_training/
 3. 只對訓練集套用 `dic_mix_ratio`。倍率為 0 到 1，未列的 kind 用 1，未知 kind 會拒絕。取 `round(count x ratio)` 筆，倍率大於零時至少保留一筆。至少要有一個 kind 大於 0，訓練集不會是空的。驗證集保留原分布。
 4. 產生 `MfstSplit`，`split_revision` 根據最終訓練和驗證內容計算。
 
-切分和混合使用由同一 seed 衍生的獨立亂數產生器，改混合比例不影響驗證分組。保留樣本的原始順序和 `meta`。訓練模組在送 trainer 前移除 `meta`。`DIC_TYP_SAMPLE_BY_DATA_TYPE` 列出支援的資料類型及讀取它的樣本類別。參數由呼叫者傳入，`DatasetPrepared` 不自行讀取設定。
+切分和混合使用由同一 seed 衍生的獨立亂數產生器，改混合比例不影響驗證分組。保留樣本的原始順序和 `meta`。訓練模組在送 trainer 前移除 `meta`。`SAMPLE_TYPE_BY_DATA_TYPE` 列出支援的資料類型及讀取它的樣本類別。參數由呼叫者傳入，`DatasetPrepared` 不自行讀取設定。
 
 `write(dir_run)` 在 run 的 `train/` 先寫 `train.jsonl`、`validation.jsonl`（UTF-8、LF、含 `meta`，與計算 `split_revision` 的內容完全相同），最後寫 `split.json`，因此有 `split.json` 就代表兩份資料檔已完整。三個檔案任一已存在時，在寫入任何檔案前拋出 `FileExistsError`。從 run 讀回 DatasetPrepared 等有步驟需要時才實作。
 

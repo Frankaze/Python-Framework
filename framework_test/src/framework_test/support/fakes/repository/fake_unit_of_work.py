@@ -4,7 +4,7 @@ from types import TracebackType
 from typing import Protocol, Self
 
 
-class EntityWithId(Protocol):
+class EntityWithIdProtocol(Protocol):
     """Describe an entity whose integer ID is assigned when it is added."""
 
     id: int
@@ -27,7 +27,7 @@ class FakeSession:
         return self._dic_info
 
     @property
-    def added(self) -> list[EntityWithId]:
+    def added(self) -> list[EntityWithIdProtocol]:
         """Return every entity passed to add() in call order."""
         return self._lst_ent_added
 
@@ -37,18 +37,18 @@ class FakeSession:
 
     def __init__(self) -> None:
         self._dic_info: dict[str, object] = {}
-        self._lst_ent_added: list[EntityWithId] = []
+        self._lst_ent_added: list[EntityWithIdProtocol] = []
         self._int_next_id: int = FakeSession.FIRST_ID
 
     # endregion Constructor & Special Methods
 
     # region Public Methods
 
-    def add(self, ent: EntityWithId) -> None:
+    def add(self, ent_added: EntityWithIdProtocol) -> None:
         """Assign the next ID like an INSERT ... RETURNING and record the entity."""
-        ent.id = self._int_next_id
+        ent_added.id = self._int_next_id
         self._int_next_id += 1
-        self._lst_ent_added.append(ent)
+        self._lst_ent_added.append(ent_added)
 
     def connection(self, **dic_options: object) -> None:
         """Accept connection options without opening a connection."""

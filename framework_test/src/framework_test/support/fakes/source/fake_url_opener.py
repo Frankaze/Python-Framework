@@ -68,12 +68,12 @@ class FakeOpener:
 
     # region Public Methods
 
-    def open(self, request: Request, timeout: float) -> FakeResponse:
+    def open(self, req: Request, timeout: float) -> FakeResponse:
         """Record the request, then raise the configured error or return the body.
 
-        Callers use it as open(request, timeout=...) like OpenerDirector.open().
+        Callers use it as open(req, timeout=...) like OpenerDirector.open().
         """
-        self._lst_tpl_requests.append((request, timeout))
+        self._lst_tpl_requests.append((req, timeout))
         if self._exc_error is not None:
             raise self._exc_error
         return FakeResponse(

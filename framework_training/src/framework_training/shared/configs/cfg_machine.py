@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-STR_BASE_MODEL_SEPARATOR: str = "/"
+BASE_MODEL_SEPARATOR: str = "/"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -36,7 +36,7 @@ class CfgMachine:
         return str(
             Path(
                 self.models_directory,
-                str_base_model.rsplit(STR_BASE_MODEL_SEPARATOR, 1)[-1],
+                str_base_model.rsplit(BASE_MODEL_SEPARATOR, 1)[-1],
             )
         )
 

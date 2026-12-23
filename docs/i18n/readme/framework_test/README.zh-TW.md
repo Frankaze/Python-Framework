@@ -46,7 +46,7 @@ uv run --locked --group test pytest src/framework_test/stress
 
 | 模組 | 內容 |
 | --- | --- |
-| `support/fakes/repository/fake_unit_of_work.py` | `FakeUow` 計算 commit 與 rollback 次數；`FakeSession` 從 101 開始配發 ID 並記錄加入的實體；`EntityWithId` 是「有可寫入整數 `id` 的實體」的 `Protocol` |
+| `support/fakes/repository/fake_unit_of_work.py` | `FakeUow` 計算 commit 與 rollback 次數；`FakeSession` 從 101 開始配發 ID 並記錄加入的實體；`EntityWithIdProtocol` 是「有可寫入整數 `id` 的實體」的 `Protocol` |
 | `support/fakes/source/fake_url_opener.py` | `FakeOpener` 取代 urllib opener，回傳內容或拋出錯誤，並記錄每次的請求與逾時秒數；`FakeResponse` 是它回傳的位元組內容，帶有狀態碼與內容類型 |
 | `support/fakes/job/` | `FakeProviderJobDefinition`、`FakeProviderApiAuth`、`FakeRecorderJobExecution` 與 `FakeJobService` 在記憶體中保存工作定義、認證、紀錄與結果。它們會匯入 `framework_job`，使用端需安裝該套件 |
 
@@ -81,5 +81,5 @@ uv run --locked --group test pytest src/framework_test/stress
 
 | 檔案 | 案例 |
 | --- | --- |
-| `intelligence/providers/ollama/test_src_ollama.py` | 預設只接受 loopback（IPv4、IPv6、`localhost`），拒絕私有、公開、非 http、含 query 與仿冒主機；`bol_loopback_only=False` 時接受私有、具名與公開 http(s) 主機，scheme、主機、query、fragment 檢查仍有效，且請求送往設定的主機；逾時與 context 大小驗證；chat 請求內容、`format`、`think` 與 `num_ctx`；成功時保留原始文字、無效回應格式、傳輸錯誤、帶內容的 HTTP 狀態與過大回應 |
+| `intelligence/providers/ollama/test_src_ollama.py` | 預設只接受 loopback（IPv4、IPv6、`localhost`），拒絕私有、公開、非 http、含 query 與仿冒主機；`bol_is_loopback_only=False` 時接受私有、具名與公開 http(s) 主機，scheme、主機、query、fragment 檢查仍有效，且請求送往設定的主機；逾時與 context 大小驗證；chat 請求內容、`format`、`think` 與 `num_ctx`；成功時保留原始文字、無效回應格式、傳輸錯誤、帶內容的 HTTP 狀態與過大回應 |
 | `intelligence/providers/openai_compatible/test_src_openai_compatible.py` | 預設 loopback、允許主機清單、https 要求與明確允許 insecure http；拒絕帳密、query 與 fragment；strict `json_schema`、`chat_template_kwargs`，序列化內容不含 API key；只在設定 key 時送 Bearer 標頭且錯誤中不含 key；token 數、缺少 usage、無效回應格式、傳輸錯誤與拒絕轉址 |
